@@ -1,0 +1,128 @@
+{
+  "nodes": [
+    {
+      "id": "pr-dns-filter",
+      "kind": "skill",
+      "title": "DNS filtering on hester",
+      "lane": 0,
+      "requires": [
+        "ed-hester",
+        "names"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Route 53 Resolver DNS Firewall",
+      "what": "Run Pi-hole or AdGuard Home on hester and point the router's DHCP at it.",
+      "why": "DNS shows every site your devices talk to. Filtering blocks trackers and gives you a view of your own network.",
+      "proof": "Blocked domains fail and the query log shows each device.",
+      "breakIt": "Shut hester down and see the house lose DNS, then add a fallback.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The one resolver",
+        "why": "A single DNS box is a single point of failure and sees everything.",
+        "attack": "Check whether it answers queries from outside your LAN.",
+        "defend": "Bind it to the LAN only and keep it patched.",
+        "proof": "It does not answer from outside."
+      }
+    },
+    {
+      "id": "pr-wireguard",
+      "kind": "skill",
+      "title": "WireGuard to reach the lab",
+      "lane": 2,
+      "requires": [
+        "sec-ssh"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Client VPN",
+      "what": "Set up WireGuard so you can reach the lab from outside without opening its services to the internet.",
+      "why": "A VPN opens one well-defended door instead of many weak ones.",
+      "proof": "From mobile data, you reach a lab address through the tunnel.",
+      "breakIt": "Remove a peer and see its access stop.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The one open port",
+        "why": "The VPN port is open to the internet by design, so its keys are everything.",
+        "attack": "Scan your public address and see what answers.",
+        "defend": "Expose only the WireGuard port, with strong keys.",
+        "proof": "A scan shows one UDP port and nothing else."
+      }
+    },
+    {
+      "id": "pr-exposure",
+      "kind": "skill",
+      "title": "Nothing else exposed",
+      "lane": 2,
+      "requires": [
+        "pr-wireguard"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A public subnet audit",
+      "what": "Review the router's port forwards and UPnP, and test your public address from outside.",
+      "why": "Anything forwarded to the internet is scanned within hours.",
+      "proof": "An external scan finds only the VPN port.",
+      "breakIt": "Forward a test port briefly, see how fast it shows up in scans, then remove it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Forgotten forwards",
+        "why": "Forgotten port forwards and UPnP are how home labs get found.",
+        "attack": "List every forward and UPnP mapping on the router.",
+        "defend": "Remove what you do not use.",
+        "proof": "Every open port has a reason."
+      }
+    },
+    {
+      "id": "pr-outbound",
+      "kind": "skill",
+      "title": "Know what leaves the house",
+      "lane": 0,
+      "requires": [
+        "pr-dns-filter"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "VPC flow logs",
+      "what": "Use the DNS query log to see what each device and each VM contacts.",
+      "why": "Outbound traffic is where telemetry and compromised machines show up.",
+      "proof": "You can explain every domain a VM contacts.",
+      "breakIt": "Block a domain a VM uses and see what breaks.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Quiet leaks",
+        "why": "A compromised machine often reveals itself by talking to places it should not.",
+        "attack": "Look for domains a VM contacts that you cannot explain.",
+        "defend": "Block unknown ones and investigate.",
+        "proof": "No unexplained domains remain."
+      }
+    },
+    {
+      "id": "badge-private",
+      "kind": "badge",
+      "title": "Badge: Private",
+      "lane": 1,
+      "requires": [
+        "pr-dns-filter",
+        "pr-wireguard",
+        "pr-exposure",
+        "pr-outbound"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A privacy baseline",
+      "what": "You can reach the lab from outside through one door, and you know what leaves the house.",
+      "why": "Privacy at home is mostly about knowing your exposure and your outbound traffic.",
+      "proof": "An exposure scan and a DNS report, both reviewed.",
+      "breakIt": "Add a new device and see how fast you notice it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Badge of the Frenzied Flame: private",
+        "why": "Your privacy is as good as the device you forgot to look at.",
+        "attack": "List the devices that bypass your DNS filter.",
+        "defend": "Bring them under it or isolate them.",
+        "proof": "Every device is accounted for."
+      }
+    }
+  ]
+}

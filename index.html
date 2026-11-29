@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lands Between Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sticky header over either the world map (branches as cards, growing upward from the Erdtree) or one branch's tree;
+   a bottom sheet explains each node. One dark world, two lenses: golden Erdtree (engineer) and Frenzied Flame (hacker).
+   Colors swap on body.flame. */
+:root {
+  --bg: #0b0804;
+  --bg2: #130e07;
+  --panel: #18110a;
+  --done-bg: #2a1f0a;
+  --ink: #f0e4c4;
+  --muted: #b3a47e;
+  --accent: #d9a93f;
+  --accent-hi: #ffe29a;
+  --accent-dim: #6b5324;
+  --line: #4a3a1c;
+  --glow: rgba(255, 207, 110, 0.32);
+  --solid: #d9a93f;
+  --on-solid: #1a1204;
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --body: 'Spectral', Georgia, 'Times New Roman', serif;
+  color-scheme: dark;
+}
+body.flame {
+  --bg: #0c0405;
+  --bg2: #170708;
+  --panel: #1c0a0b;
+  --done-bg: #35100c;
+  --ink: #f6dcd4;
+  --muted: #c09389;
+  --accent: #e8472b;
+  --accent-hi: #ff9a66;
+  --accent-dim: #772418;
+  --line: #55201a;
+  --glow: rgba(255, 86, 48, 0.36);
+  --solid: #c8321c;
+  --on-solid: #fff1ea;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.5 var(--body);
+  transition: background-color 0.9s ease, color 0.9s ease;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 3px; }
+
+.atmos {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 45% at 50% -8%, var(--glow), transparent 70%),
+    radial-gradient(ellipse 70% 35% at 50% 112%, var(--glow), transparent 70%);
+}
+#embers { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* header */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+  transition: background-color 0.9s ease, border-color 0.9s ease;
+}
+.top-in { max-width: 620px; margin: 0 auto; padding: 10px 16px 9px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.title-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.back {
+  flex: none; width: 36px; height: 36px; margin: -4px 0; border: 1px solid var(--accent-dim); border-radius: 50%;
+  background: transparent; color: var(--accent-hi); font-size: 18px; line-height: 1;
+}
+h1 {
+  margin: 0; font: 700 14px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-hi);
+  text-wrap: balance;
+}
+.branch { flex: none; font: 500 10.5px var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: right; }
+.toggle {
+  display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0 7px;
+  border: 1px solid var(--accent-dim); border-radius: 999px; padding: 3px; background: var(--bg2);
+  transition: border-color 0.9s ease, background-color 0.9s ease;
+}
+.toggle button {
+  border: 0; background: transparent; border-radius: 999px; min-height: 36px; padding: 0 12px;
+  font: 500 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+.toggle button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); font-weight: 700; }
+.stats { margin: 0; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats span.on { color: var(--accent-hi); font-weight: 600; }
+
+/* tree */
+main { position: relative; z-index: 1; max-width: 620px; margin: 0 auto; padding: 0 16px 40px; }
+#intro { margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); }
+#intro .eyebrow { display: block; margin-bottom: 4px; }
+#intro p { margin: 0 0 6px; font-size: 15px; color: var(--muted); }
+#intro p:last-child { margin: 0; }
+#stage { position: relative; margin: 0 -16px; }
+#edges { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; }
+#edges path { fill: none; stroke: var(--line); stroke-width: 1.6; transition: stroke 0.6s ease; }
+#edges path.lit { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 4px var(--glow)); }
+#nodes { position: absolute; inset: 0; z-index: 2; }
+
+.node {
+  position: absolute; transform: translate(-50%, -50%); width: var(--nw);
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 9px 7px 8px; text-align: center;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, var(--panel), var(--bg2));
+  font: 600 12.5px/1.25 var(--body); color: var(--ink);
+  transition: border-color 0.6s ease, box-shadow 0.6s ease, background 0.6s ease, opacity 0.4s ease;
+}
+.node .gem { width: 28px; height: 28px; color: var(--accent); flex: none; }
+.node .name { text-wrap: balance; }
+.node .tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: 500 9px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.node .aws { font: 400 11px/1.25 var(--body); color: var(--muted); font-style: italic; text-wrap: balance; }
+.node .count { font: 500 11px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { width: 86%; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); transition: width 0.6s ease; }
+.node.s-locked { opacity: 0.74; color: var(--muted); }
+.node.s-locked .gem { color: var(--muted); }
+.node.s-available {
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim), 0 0 16px var(--glow);
+  animation: pulse 3s ease-in-out infinite;
+}
+.node.s-done {
+  border-color: var(--accent-hi); background: linear-gradient(180deg, var(--done-bg), var(--bg2));
+  box-shadow: 0 0 20px var(--glow);
+}
+.node.s-done .gem { color: var(--accent-hi); }
+.node.optional { border-style: dashed; }
+.node.surface-none { border-style: dotted; }
+.node.kind-rune, .node.kind-root, .node.kind-badge { width: calc(var(--nw) * 1.12); border-width: 2px; }
+.node.kind-capstone { width: calc(var(--nw) * 1.5); border-width: 2px; padding: 12px 10px 10px; font-size: 14px; }
+.node.kind-rune .gem, .node.kind-root .gem, .node.kind-badge .gem { width: 34px; height: 34px; }
+.node.kind-capstone .gem { width: 40px; height: 40px; }
+.node.branch-card { width: calc(var(--nw) * 1.08); }
+.node.sel { outline: 2px solid var(--ink); outline-offset: 3px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--accent); display: inline-block; flex: none; }
+.dot.exposed { background: var(--accent); }
+.dot.reduced { background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
+.dot.none { border-color: var(--muted); }
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 1px var(--accent-dim), 0 0 10px var(--glow); }
+  50% { box-shadow: 0 0 0 1px var(--accent), 0 0 22px var(--glow); }
+}
+
+#side { margin-top: 30px; }
+#side h2 { margin: 0; font: 700 12px var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+#side p { margin: 4px 0 0; font-size: 14px; color: var(--muted); max-width: 52ch; }
+.side-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.side-grid .node { position: static; transform: none; width: auto; }
+
+.msg { margin: 24px 0 0; color: var(--muted); font-size: 15px; }
+.msg:empty { display: none; }
+footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+footer p { margin: 0 0 10px; max-width: 60ch; }
+footer .lead { color: var(--ink); font-size: 16px; }
+
+/* bottom sheet */
+#sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 30;
+  width: 100%; max-width: 640px; max-height: 68vh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--accent-dim); border-bottom: 0; border-radius: 16px 16px 0 0;
+  padding: 14px 18px calc(26px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6), 0 -2px 28px var(--glow);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s, background-color 0.9s ease, border-color 0.9s ease;
+}
+#sheet.open { transform: none; visibility: visible; }
+#sheet:focus { outline: none; }
+.sh-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.eyebrow { font: 500 10.5px var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.close {
+  width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; background: transparent; color: var(--muted);
+  font-size: 26px; line-height: 1;
+}
+#sheet h2 { margin: 2px 0 6px; font: 700 20px/1.25 var(--display); letter-spacing: 0.04em; color: var(--accent-hi); text-wrap: balance; }
+.pill {
+  display: inline-flex; align-items: center; gap: 7px; margin: 2px 0 4px; padding: 3px 11px 3px 9px;
+  border: 1px solid var(--accent-dim); border-radius: 999px; font: 500 10.5px var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink);
+}
+.sec { margin: 16px 0 0; }
+.sec h3 { margin: 0 0 3px; font: 500 10.5px var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.sec p { margin: 0; max-width: 62ch; }
+.sec p.note { font-style: italic; color: var(--muted); }
+.lockline { margin: 12px 0 0; padding: 10px 12px; border: 1px dashed var(--accent-dim); border-radius: 8px; font-size: 15px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip {
+  min-height: 36px; padding: 4px 12px; border: 1px solid var(--accent-dim); border-radius: 999px;
+  background: transparent; font-size: 14px; color: var(--ink);
+}
+.chip.done { border-color: var(--accent); }
+.switch {
+  margin-top: 20px; min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 999px;
+  background: transparent; font: 500 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-hi);
+}
+.warn { margin: 14px 0 0; font-size: 13px; color: var(--muted); font-style: italic; }
+
+.burst {
+  position: fixed; z-index: 60; pointer-events: none; width: 170vmax; height: 170vmax; border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-hi) 0%, var(--accent) 14%, transparent 56%);
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="atmos" aria-hidden="true"></div>
+<canvas id="embers" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="top-in">
+    <div class="title-row">
+      <div class="title-left">
+        <button type="button" class="back" id="back" aria-label="Back to all branches" hidden>&larr;</button>
+        <h1 id="title">Lands Between Lab</h1>
+      </div>
+      <span class="branch" id="branch"></span>
+    </div>
+    <div class="toggle" role="group" aria-label="View">
+      <button type="button" id="btn-engineer" aria-pressed="true">Engineer</button>
+      <button type="button" id="btn-flame" aria-pressed="false">Frenzied Flame</button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+  </div>
+</header>
+
+<main>
+  <section id="intro" hidden></section>
+  <div id="stage"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div>
+  <section id="side" hidden>
+    <h2>Side quests</h2>
+    <p>Bonus branches that earn badges. They hang off the main tree but are not needed for the Elden Lord.</p>
+    <div class="side-grid" id="side-grid"></div>
+  </section>
+  <p class="msg" id="msg" role="status"></p>
+  <footer>
+    <p class="lead" id="sub"></p>
+    <p id="how"></p>
+    <p>Add <b>#flame</b> to the address to open the Frenzied Flame view, or a branch name such as <b>#kubernetes</b> or <b>#kubernetes-flame</b>. Only try attacks on machines and networks you own.</p>
+    <p id="problems"></p>
+  </footer>
+</main>
+
+<aside id="sheet" role="dialog" aria-modal="false" aria-labelledby="sh-title" tabindex="-1"></aside>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const el = (tag, props = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null) e.append(kid);
+    return e;
+  };
+  const sv = (tag, attrs = {}, ...kids) => {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    for (const kid of kids) e.append(kid);
+    return e;
+  };
+
+  // ---------- state ----------
+  let meta = {}, branches = [], branchById = {}, nodes = [], byId = {}, caps = null;
+  let mode = 'engineer', view = 'world', selected = null, lastW = 0, ready = false;
+  const GAP = 128, WORLD_GAP = 172, PAD = 84;
+
+  const visible = (n) => mode === 'flame' || !n.hackerOnly;
+  const shown = (n) => visible(n) && n.branch === view;
+  const isDone = (n) => (mode === 'flame' ? !!n.hackerDone : !!n.done);
+  const unlocked = (n) => n.requires.every((r) => byId[r] && byId[r].done);
+  const stateOf = (n) => (isDone(n) ? 'done' : unlocked(n) ? 'available' : 'locked');
+  const branchNodes = (id) => nodes.filter((n) => n.branch === id && visible(n));
+
+  // ---------- data ----------
+  function prepare(man, files) {
+    const problems = [];
+    meta = man.meta || {};
+    branches = Array.isArray(man.branches) ? man.branches : [];
+    branchById = {};
+    branches.forEach((b) => { branchById[b.id] = b; });
+    nodes = [];
+    branches.forEach((b) => {
+      const list = (files[b.id] && files[b.id].nodes) || [];
+      list.forEach((n) => { n.branch = b.id; nodes.push(n); });
+    });
+    caps = man.capstone || null;
+    if (caps) { caps.branch = 'world'; nodes.push(caps); }
+    byId = {};
+    nodes.forEach((n) => {
+      if (byId[n.id]) problems.push(`Two nodes share the id "${n.id}".`);
+      byId[n.id] = n;
+    });
+    nodes.forEach((n) => {
+      n.requires = (Array.isArray(n.requires) ? n.requires : []).filter((r) => {
+        if (byId[r]) return true;
+        problems.push(`"${n.id}" needs "${r}", which does not exist.`);
+        return false;
+      });
+      if (n.branch !== 'world' && typeof n.lane !== 'number') { problems.push(`"${n.id}" has no lane, so it was put in the middle.`); n.lane = 1; }
+    });
+    const memo = {}, busy = {};
+    const depth = (n) => {
+      if (memo[n.id] != null) return memo[n.id];
+      if (busy[n.id]) { problems.push(`"${n.id}" is part of a requires loop.`); return 0; }
+      busy[n.id] = true;
+      const inb = n.requires.map((r) => byId[r]).filter((p) => p.branch === n.branch);
+      const d = inb.length ? 1 + Math.max(...inb.map(depth)) : 0;
+      busy[n.id] = false;
+      return (memo[n.id] = d);
+    };
+    nodes.forEach((n) => { n.tier = n.branch === 'world' ? 0 : depth(n); });
+    return problems;
+  }
+
+  // ---------- icons ----------
+  function gem(kind, state) {
+    const svg = sv('svg', { viewBox: '0 0 24 24', class: 'gem', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+    const star = 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z';
+    if (state === 'done') {
+      svg.append(sv('circle', { cx: 12, cy: 12, r: 9.5 }), sv('path', { d: 'M7.5 12.5l3.2 3.2 5.8-6.4' }));
+    } else if (state === 'locked') {
+      svg.append(sv('rect', { x: 7, y: 11, width: 10, height: 8, rx: 1.6 }), sv('path', { d: 'M9 11V8.6a3 3 0 016 0V11' }));
+    } else if (kind === 'root') {
+      svg.append(sv('path', { d: 'M12 21V10M12 15l-4.5-4.5M12 12l4.5-4.5M12 8l-2.5-3.5M12 8l2.5-3.5' }));
+    } else if (kind === 'rune') {
+      svg.append(sv('path', { d: star }));
+    } else if (kind === 'badge') {
+      svg.append(sv('path', { d: 'M12 3l7 3v5.2c0 4.6-3 7.6-7 9.8-4-2.2-7-5.2-7-9.8V6z' }));
+    } else if (kind === 'capstone') {
+      svg.append(sv('circle', { cx: 12, cy: 12, r: 9.5 }), sv('path', { d: 'M12 6l1.6 4.4L18 12l-4.4 1.6L12 18l-1.6-4.4L6 12l4.4-1.6z' }));
+    } else {
+      svg.append(sv('path', { d: 'M12 4l8 8-8 8-8-8z' }));
+    }
+    return svg;
+  }
+
+  const SURFACE = { exposed: 'Exposed', reduced: 'Reduced', none: 'No surface' };
+  const surfaceOf = (n) => (n.hacker && n.hacker.surface) || 'exposed';
+  const stateWord = (st) => {
+    if (mode === 'flame') return st === 'done' ? 'Probed' : st === 'available' ? 'Ready to probe' : 'Locked';
+    return st === 'done' ? 'Built' : st === 'available' ? 'Ready to build' : 'Locked';
+  };
+  const nodeTitle = (n) => (mode === 'flame' && n.hacker && n.hacker.title ? n.hacker.title : n.title);
+
+  // ---------- branch helpers ----------
+  function branchInfo(b) {
+    const ns = branchNodes(b.id);
+    const done = ns.filter(isDone).length;
+    const cap = ns.find((n) => n.kind === 'rune' || n.kind === 'badge');
+    const finished = mode === 'flame' ? ns.length > 0 && done === ns.length : !!(cap && cap.done);
+    const avail = ns.some((n) => stateOf(n) === 'available');
+    return { total: ns.length, done, state: finished ? 'done' : avail ? 'available' : 'locked' };
+  }
+  const branchRuneDone = (b) => nodes.some((n) => n.branch === b.id && n.kind === 'rune' && n.done);
+
+  // ---------- stage ----------
+  function layoutAndDraw(items, buildEl, parentsOf, litOf, gap) {
+    const stage = $('#stage'), nodesEl = $('#nodes'), edges = $('#edges');
+    const W = stage.clientWidth || 360;
+    lastW = W;
+    const nw = Math.min(Math.round(W * 0.3), 150);
+    stage.style.setProperty('--nw', nw + 'px');
+    const maxT = Math.max(0, ...items.map((i) => i.tier));
+    const H = maxT * gap + PAD * 2;
+    stage.style.height = H + 'px';
+    nodesEl.textContent = '';
+    edges.textContent = '';
+    edges.setAttribute('width', W);
+    edges.setAttribute('height', H);
+    edges.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const pos = {}, els = {};
+    items.forEach((i) => {
+      const wide = i.kind === 'capstone' ? 0.76 : i.kind === 'rune' || i.kind === 'root' || i.kind === 'badge' || i.kind === 'branch' ? 0.56 : 0.5;
+      const half = nw * wide + 6;
+      const x = Math.min(W - half, Math.max(half, W / 2 + (i.lane - 1) * W * 0.335));
+      pos[i.id] = { x, y: H - PAD - i.tier * gap };
+    });
+    items.forEach((i) => {
+      const b = buildEl(i);
+      b.style.left = pos[i.id].x + 'px';
+      b.style.top = pos[i.id].y + 'px';
+      nodesEl.append(b);
+      els[i.id] = b;
+    });
+    items.forEach((i) => {
+      parentsOf(i).forEach((pid) => {
+        if (!pos[pid]) return;
+        const p = pos[pid], c = pos[i.id];
+        const py = p.y - els[pid].offsetHeight / 2;
+        const cy = c.y + els[i.id].offsetHeight / 2;
+        const k = Math.abs(py - cy) * 0.45;
+        const path = sv('path', { d: `M${p.x} ${py} C${p.x} ${py - k} ${c.x} ${cy + k} ${c.x} ${cy}` });
+        if (litOf(pid)) path.classList.add('lit');
+        edges.append(path);
+      });
+    });
+  }
+
+  function nodeButton(n) {
+    const st = stateOf(n);
+    const flame = mode === 'flame';
+    const surf = surfaceOf(n);
+    let tag = null;
+    if (flame) {
+      tag = el('span', { class: 'tag' }, el('span', { class: 'dot ' + surf }), SURFACE[surf]);
+    } else if (st === 'locked' && n.kind === 'capstone') {
+      const left = n.requires.filter((r) => !byId[r].done).length;
+      tag = el('span', { class: 'tag', text: `${left} runes to go` });
+    } else if (st === 'locked') {
+      const ext = n.requires.map((r) => byId[r]).find((p) => !p.done && p.branch !== n.branch && p.branch !== 'world');
+      if (ext) tag = el('span', { class: 'tag', text: 'Needs ' + branchById[ext.branch].short });
+    }
+    if (!tag && !flame) {
+      if (n.kind === 'rune') tag = el('span', { class: 'tag', text: 'Great Rune' });
+      else if (n.kind === 'badge') tag = el('span', { class: 'tag', text: 'Badge' });
+      else if (n.kind === 'root') tag = el('span', { class: 'tag', text: 'Root' });
+      else if (n.kind === 'capstone') tag = el('span', { class: 'tag', text: 'The goal' });
+      else if (n.optional) tag = el('span', { class: 'tag', text: 'Stretch' });
+    }
+    const b = el('button', {
+      type: 'button',
+      class: `node s-${st} kind-${n.kind || 'skill'}${n.optional ? ' optional' : ''}${flame ? ' surface-' + surf : ''}${selected === n.id ? ' sel' : ''}`,
+      'data-id': n.id,
+      'aria-label': `${nodeTitle(n)}. ${stateWord(st)}.`,
+      onclick: () => openSheet(n.id),
+    }, gem(n.kind, st), el('span', { class: 'name', text: nodeTitle(n) }), tag);
+    return b;
+  }
+
+  function branchCard(b) {
+    const info = branchInfo(b);
+    const pct = info.total ? Math.round((info.done / info.total) * 100) : 0;
+    return el('button', {
+      type: 'button',
+      class: `node branch-card s-${info.state}`,
+      'data-branch': b.id,
+      'aria-label': `${b.title}. ${info.done} of ${info.total} ${mode === 'flame' ? 'probed' : 'built'}.`,
+      onclick: () => go(b.id),
+    },
+      gem(b.side ? 'badge' : 'rune', info.state),
+      el('span', { class: 'name', text: b.title }),
+      el('span', { class: 'aws', text: '≈ ' + b.aws }),
+      el('span', { class: 'bar' }, (() => { const i = el('i'); i.style.width = pct + '%'; return i; })()),
+      el('span', { class: 'count', text: `${mode === 'flame' ? 'Probed' : 'Built'} ${info.done}/${info.total}` }));
+  }
+
+  function renderWorld() {
+    const mains = branches.filter((b) => b.map);
+    const items = mains.map((b) => ({ id: 'b:' + b.id, tier: b.map.tier, lane: b.map.lane, kind: 'branch' }));
+    if (caps && caps.map) items.push({ id: caps.id, tier: caps.map.tier, lane: caps.map.lane, kind: 'capstone' });
+    layoutAndDraw(
+      items,
+      (i) => (i.kind === 'capstone' ? nodeButton(caps) : branchCard(branchById[i.id.slice(2)])),
+      (i) => (i.kind === 'capstone' ? mains.map((b) => 'b:' + b.id) : (branchById[i.id.slice(2)].after || []).map((a) => 'b:' + a)),
+      (pid) => branchRuneDone(branchById[pid.slice(2)]),
+      WORLD_GAP
+    );
+    const grid = $('#side-grid');
+    grid.textContent = '';
+    branches.filter((b) => b.side).forEach((b) => grid.append(branchCard(b)));
+  }
+
+  function renderBranch() {
+    const items = nodes.filter(shown).sort((a, b) => a.tier - b.tier || a.lane - b.lane)
+      .map((n) => ({ id: n.id, tier: n.tier, lane: n.lane, kind: n.kind }));
+    layoutAndDraw(
+      items,
+      (i) => nodeButton(byId[i.id]),
+      (i) => byId[i.id].requires.filter((r) => byId[r].branch === view),
+      (pid) => !!byId[pid].done,
+      GAP
+    );
+  }
+
+  function render() {
+    const world = view === 'world';
+    const b = branchById[view];
+    $('#back').hidden = world;
+    $('#title').textContent = world ? (meta.title || 'Lands Between Lab').replace(/^The /, '') : b.title;
+    $('#branch').textContent = world ? 'All branches' : '≈ ' + b.aws;
+    $('#side').hidden = !world;
+    const intro = $('#intro');
+    intro.hidden = world;
+    intro.textContent = '';
+    if (!world) {
+      intro.append(el('span', { class: 'eyebrow', text: b.side ? 'Side quest' : 'Branch' }), el('p', { text: b.desc || '' }), el('p', { text: b.why || '' }));
+    }
+    if (world) renderWorld(); else renderBranch();
+    updateStats();
+  }
+
+  function updateStats() {
+    const eng = nodes.filter((n) => !n.hackerOnly);
+    const built = eng.filter((n) => n.done).length;
+    const probed = nodes.filter((n) => n.hackerDone).length;
+    const runes = nodes.filter((n) => n.kind === 'rune');
+    const badges = nodes.filter((n) => n.kind === 'badge');
+    const s = $('#stats');
+    s.textContent = '';
+    s.append(
+      el('span', { class: mode === 'engineer' ? 'on' : '', text: `Built ${built}/${eng.length}` }),
+      el('span', { class: mode === 'flame' ? 'on' : '', text: `Probed ${probed}/${nodes.length}` }),
+      el('span', { text: `Runes ${runes.filter((n) => n.done).length}/${runes.length}` }),
+      el('span', { text: `Badges ${badges.filter((n) => n.done).length}/${badges.length}` })
+    );
+  }
+
+  // ---------- sheet ----------
+  const sheet = () => $('#sheet');
+  const sec = (label, text, cls) => (text ? el('div', { class: 'sec' }, el('h3', { text: label }), el('p', { class: cls || '', text })) : null);
+  const chip = (id, fromBranch) => {
+    const t = byId[id];
+    const where = t.branch !== fromBranch && t.branch !== 'world' ? ' · ' + branchById[t.branch].short : '';
+    return el('button', { type: 'button', class: 'chip' + (t.done ? ' done' : ''), onclick: () => jump(id), text: (t.done ? '✓ ' : '') + t.title + where });
+  };
+
+  function sheetBody(n) {
+    const st = stateOf(n);
+    const flame = mode === 'flame';
+    const hk = n.hacker || null;
+    const kind = { rune: 'Great Rune', badge: 'Badge', root: 'Root', capstone: 'The goal' }[n.kind] || (n.optional ? 'Stretch goal' : 'Skill');
+    const where = n.branch !== 'world' ? ' · ' + branchById[n.branch].short : '';
+    const out = [];
+    out.push(el('div', { class: 'sh-top' },
+      el('span', { class: 'eyebrow', text: `${stateWord(st)} · ${kind}${where}` }),
+      el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => closeSheet(), text: '×' })));
+    out.push(el('h2', { id: 'sh-title', text: nodeTitle(n) }));
+
+    const unmet = n.requires.filter((r) => !byId[r].done);
+    if (st === 'locked' && unmet.length) {
+      out.push(el('p', { class: 'lockline' }, flame ? 'You can only attack what you have built. Build first: ' : 'Locked until you finish: ', el('span', { class: 'chips' }, unmet.map((r) => chip(r, n.branch)))));
+    }
+
+    if (flame) {
+      const surf = surfaceOf(n);
+      out.push(el('span', { class: 'pill' }, el('span', { class: 'dot ' + surf }), surf === 'none' ? 'No attack surface' : surf === 'reduced' ? 'Reduced surface' : 'Exposed'));
+      if (hk) {
+        out.push(sec(surf === 'none' ? 'Why there is none' : 'Why it matters to an attacker', hk.why));
+        out.push(sec('Try it on your own lab', hk.attack));
+        out.push(sec('Defend', hk.defend));
+        out.push(sec('Proof', hk.proof));
+      } else {
+        out.push(sec('Why', 'No attacker view yet. Add a "hacker" block to this node. A node with nothing to attack still needs a reason.'));
+      }
+      if (!n.hackerOnly) out.push(el('button', { type: 'button', class: 'switch', onclick: (e) => setMode('engineer', e), text: 'See what you build' }));
+      out.push(el('p', { class: 'warn', text: 'Only on machines and networks you own.' }));
+    } else {
+      if (n.aws) out.push(el('span', { class: 'pill', text: 'AWS · ' + n.aws }));
+      out.push(sec('Why', n.why));
+      out.push(sec('Task', n.what));
+      out.push(sec('Proof', n.proof));
+      out.push(sec('Break it', n.breakIt));
+      out.push(sec('Note', n.note, 'note'));
+      if (n.requires.length) out.push(el('div', { class: 'sec' }, el('h3', { text: 'Needs' }), el('div', { class: 'chips' }, n.requires.map((r) => chip(r, n.branch)))));
+      const next = nodes.filter((m) => m.requires.includes(n.id) && visible(m));
+      if (next.length) out.push(el('div', { class: 'sec' }, el('h3', { text: 'Unlocks' }), el('div', { class: 'chips' }, next.map((m) => chip(m.id, n.branch)))));
+      if (hk) out.push(el('button', { type: 'button', class: 'switch', onclick: (e) => setMode('flame', e), text: 'See it as an attacker' }));
+    }
+    return out;
+  }
+
+  function openSheet(id, opts = {}) {
+    const n = byId[id];
+    if (!n || !shown(n) && !(n.branch === 'world' && view === 'world')) return;
+    selected = id;
+    const s = sheet();
+    s.textContent = '';
+    s.append(...sheetBody(n).filter(Boolean));
+    s.scrollTop = 0;
+    s.classList.add('open');
+    document.querySelectorAll('.node.sel').forEach((x) => x.classList.remove('sel'));
+    const node = document.querySelector(`#nodes .node[data-id="${CSS.escape(id)}"]`);
+    if (node) node.classList.add('sel');
+    requestAnimationFrame(() => {
+      document.body.style.paddingBottom = s.offsetHeight + 'px';
+      if (!opts.keepScroll && node) {
+        const r = node.getBoundingClientRect();
+        const header = $('.top').offsetHeight;
+        const limit = innerHeight - s.offsetHeight - 12;
+        const behavior = reduced ? 'auto' : 'smooth';
+        if (r.bottom > limit) scrollBy({ top: r.bottom - limit + 12, behavior });
+        else if (r.top < header + 12) scrollBy({ top: r.top - header - 12, behavior });
+      }
+      if (!opts.keepFocus) s.focus({ preventScroll: true });
+    });
+  }
+
+  function closeSheet(silent) {
+    const id = selected;
+    selected = null;
+    sheet().classList.remove('open');
+    document.body.style.paddingBottom = '';
+    document.querySelectorAll('.node.sel').forEach((x) => x.classList.remove('sel'));
+    if (silent) return;
+    const node = id && document.querySelector(`#nodes .node[data-id="${CSS.escape(id)}"]`);
+    if (node) node.focus({ preventScroll: true });
+  }
+
+  // ---------- routing ----------
+  function hashFor() {
+    const f = mode === 'flame';
+    return view === 'world' ? (f ? 'flame' : 'engineer') : view + (f ? '-flame' : '');
+  }
+  function writeHash() {
+    try { const h = hashFor(); if (location.hash.slice(1) !== h) location.hash = h; } catch (e) { /* hash may be blocked */ }
+  }
+  function readHash() {
+    const h = location.hash.slice(1);
+    const m = /(^|-)flame$/.test(h) ? 'flame' : 'engineer';
+    const v = h.replace(/-?(flame|engineer)$/, '');
+    return { mode: m, view: branchById[v] ? v : 'world' };
+  }
+  function applyMode() {
+    document.body.classList.toggle('flame', mode === 'flame');
+    $('#btn-engineer').setAttribute('aria-pressed', String(mode === 'engineer'));
+    $('#btn-flame').setAttribute('aria-pressed', String(mode === 'flame'));
+  }
+
+  function focusAction() {
+    if (view === 'world') { window.scrollTo(0, 0); return; }
+    const first = nodes.filter(shown).filter((n) => stateOf(n) === 'available').sort((a, b) => a.tier - b.tier)[0];
+    const node = first && document.querySelector(`#nodes .node[data-id="${CSS.escape(first.id)}"]`);
+    if (node && $('#stage').offsetHeight > innerHeight - 160) node.scrollIntoView({ block: 'center' });
+    else window.scrollTo(0, 0);
+  }
+
+  function go(v) {
+    if (v !== 'world' && !branchById[v]) v = 'world';
+    view = v;
+    closeSheet(true);
+    writeHash();
+    render();
+    focusAction();
+  }
+
+  function jump(id) {
+    const n = byId[id];
+    if (!n || !visible(n)) return;
+    const tv = n.branch === 'world' ? 'world' : n.branch;
+    if (tv !== view) {
+      view = tv;
+      selected = null;
+      writeHash();
+      render();
+      window.scrollTo(0, 0);
+    }
+    openSheet(id);
+  }
+
+  function burst(x, y) {
+    if (reduced) return;
+    const d = el('div', { class: 'burst' });
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    document.body.append(d);
+    const a = d.animate(
+      [{ transform: 'translate(-50%, -50%) scale(0)', opacity: 0.9 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 }],
+      { duration: 1200, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
+    );
+    a.onfinish = () => d.remove();
+  }
+
+  function setMode(m, ev) {
+    if (m === mode) return;
+    mode = m;
+    applyMode();
+    writeHash();
+    if (ev) {
+      const t = ev.currentTarget;
+      const r = t && t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+      burst(r ? r.left + r.width / 2 : innerWidth / 2, r ? r.top + r.height / 2 : 80);
+    }
+    const keep = selected;
+    render();
+    if (keep && byId[keep] && (shown(byId[keep]) || (view === 'world' && byId[keep].branch === 'world'))) openSheet(keep, { keepScroll: true, keepFocus: true });
+    else if (keep) closeSheet(true);
+  }
+
+  // ---------- embers ----------
+  function startEmbers() {
+    if (reduced) return;
+    const c = $('#embers'), ctx = c.getContext('2d');
+    let w = 0, h = 0;
+    const resize = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      c.width = w * dpr; c.height = h * dpr;
+      c.style.width = w + 'px'; c.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    addEventListener('resize', resize);
+    const spawn = (first) => ({ x: Math.random() * w, y: first ? Math.random() * h : h + 10, r: 0.6 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.5, ph: Math.random() * 6.28, a: 0.2 + Math.random() * 0.5 });
+    const ps = Array.from({ length: w < 600 ? 26 : 46 }, () => spawn(true));
+    const frame = (t) => {
+      requestAnimationFrame(frame);
+      if (document.hidden) return;
+      const flame = document.body.classList.contains('flame');
+      const speed = flame ? 1.9 : 1;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = flame ? '#ff6a3a' : '#ffcf6e';
+      for (const p of ps) {
+        p.y -= p.v * speed;
+        p.x += Math.sin(t / 1400 + p.ph) * 0.3;
+        if (p.y < -10) Object.assign(p, spawn(false));
+        const tw = 0.6 + 0.4 * Math.sin(t / 500 + p.ph);
+        ctx.globalAlpha = p.a * tw * 0.35;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = p.a * tw;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- boot ----------
+  async function load() {
+    const get = async (path) => {
+      let res;
+      try { res = await fetch(path, { cache: 'no-cache' }); } catch (e) { throw new Error(`${path}: ${e.message}`); }
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      try { return await res.json(); } catch (e) { throw new Error(`${path} is not valid JSON (${e.message})`); }
+    };
+    const man = await get('skills.json');
+    const files = {};
+    await Promise.all((man.branches || []).map(async (b) => { files[b.id] = await get(b.file); }));
+    return { man, files };
+  }
+
+  async function boot() {
+    if (/flame$/.test(location.hash)) { mode = 'flame'; applyMode(); }
+    $('#btn-engineer').addEventListener('click', (e) => setMode('engineer', e));
+    $('#btn-flame').addEventListener('click', (e) => setMode('flame', e));
+    $('#back').addEventListener('click', () => go('world'));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected) closeSheet(); });
+    $('#stage').addEventListener('click', (e) => { if (e.target.id === 'stage' || e.target.id === 'nodes' || e.target.id === 'edges') closeSheet(); });
+    addEventListener('hashchange', () => {
+      if (!ready) return;
+      const r = readHash();
+      if (r.mode === mode && r.view === view) return;
+      mode = r.mode; view = r.view;
+      applyMode();
+      closeSheet(true);
+      render();
+      focusAction();
+    });
+    if (window.ResizeObserver) {
+      let t;
+      new ResizeObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          if (ready && $('#stage').clientWidth !== lastW) {
+            render();
+            if (selected) openSheet(selected, { keepScroll: true, keepFocus: true });
+          }
+        }, 80);
+      }).observe($('#stage'));
+    }
+    startEmbers();
+
+    let data;
+    try {
+      data = await load();
+    } catch (err) {
+      $('#msg').textContent = 'Could not load the data. ' + err.message + '. If you opened index.html straight from a folder, serve it instead (for example with "python3 -m http.server") or open the published page. If you just edited a file, check that it is valid JSON.';
+      return;
+    }
+    const problems = prepare(data.man, data.files);
+    $('#sub').textContent = (meta.subtitle || '') + ' Tap a branch to open it, then tap a node to see why it matters.';
+    $('#how').textContent = meta.howToEdit || '';
+    $('#problems').textContent = problems.length ? 'Data notes: ' + problems.join(' ') : '';
+
+    const r = readHash();
+    mode = r.mode; view = r.view;
+    applyMode();
+    await Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((res) => setTimeout(res, 1500))]);
+    ready = true;
+    render();
+    focusAction();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

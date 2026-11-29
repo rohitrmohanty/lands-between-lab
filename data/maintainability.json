@@ -1,0 +1,152 @@
+{
+  "nodes": [
+    {
+      "id": "mt-notes",
+      "kind": "skill",
+      "title": "Write it down",
+      "lane": 1,
+      "requires": [
+        "map-network"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Runbooks",
+      "what": "Keep a changelog and a short runbook in the repo: what you changed, why, and how to undo it.",
+      "why": "Future you and your friend will not remember. Notes turn a mystery into a lookup.",
+      "proof": "Last month's change is easy to find and reverse.",
+      "breakIt": "Ask your friend to rebuild something from the notes alone.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Notes leak",
+        "why": "Notes often contain addresses and, by accident, passwords.",
+        "attack": "Search the notes and the repo for secrets and for details you would not publish.",
+        "defend": "Keep secrets out of notes and keep the repo private if it contains your real layout.",
+        "proof": "The notes contain no secrets."
+      }
+    },
+    {
+      "id": "mt-snap-habit",
+      "kind": "skill",
+      "title": "Snapshot before you change",
+      "lane": 0,
+      "requires": [
+        "pve-snapshots"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Pre-change AMIs",
+      "what": "Snapshot a VM before every risky change and delete the snapshot once it works.",
+      "why": "It turns a scary change into a reversible one. Old snapshots, though, slow disks and fill pools.",
+      "proof": "A change you rolled back in under a minute.",
+      "breakIt": "Leave a snapshot for a month and see what it costs.",
+      "hacker": {
+        "surface": "none",
+        "why": "Taking a snapshot adds no service and no access. The only risk is leftover snapshots filling the pool, which is an availability problem, not an attack surface."
+      }
+    },
+    {
+      "id": "mt-config-backup",
+      "kind": "skill",
+      "title": "Back up host and cluster config",
+      "lane": 2,
+      "requires": [
+        "pve-storage",
+        "k8s-control"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Config backups",
+      "what": "Copy /etc/pve and take an etcd snapshot, then store both off the host.",
+      "why": "VM disks are not the only thing you can lose. The configs and the cluster state take longest to remember.",
+      "proof": "A restore of the cluster state works on a spare VM.",
+      "breakIt": "Delete a namespace and restore it from the snapshot.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Backups with secrets",
+        "why": "Cluster backups contain every secret in the cluster.",
+        "attack": "Check where the etcd snapshot is stored and who can read it.",
+        "defend": "Encrypt it and restrict access.",
+        "proof": "The backup is unreadable without a key."
+      }
+    },
+    {
+      "id": "mt-alerts",
+      "kind": "skill",
+      "title": "Alert on what matters",
+      "lane": 0,
+      "requires": [
+        "pl-metrics",
+        "mt-notes"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "CloudWatch Alarms",
+      "what": "Alert on a few things only: a node down, a disk nearly full, a backup that did not run.",
+      "why": "Alerts you ignore are worse than none. A few that always mean something keep the lab healthy.",
+      "proof": "You get a message when you stop a node on purpose.",
+      "breakIt": "Fill a disk in a test VM and see whether you hear about it in time.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Alerts leak",
+        "why": "Alert channels can leak details about your lab, and quiet failures hide attacks.",
+        "attack": "Check what your alerts reveal and who can read them.",
+        "defend": "Send them to a private channel and keep the detail minimal.",
+        "proof": "Only you and your friend see the alerts."
+      }
+    },
+    {
+      "id": "mt-upgrade",
+      "kind": "skill",
+      "title": "Upgrade drill",
+      "lane": 2,
+      "requires": [
+        "mt-config-backup",
+        "k8s-spread",
+        "sec-patch"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Rolling updates",
+      "what": "Drain a worker, patch and reboot its VM or host, uncordon it, and check nothing broke.",
+      "why": "This is the maintenance a cloud does for you. Doing it by hand teaches why spread and backups matter.",
+      "proof": "The app stays up while a host is updated and rebooted.",
+      "breakIt": "Patch the host that runs the control plane and note what you could not do.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Mid-upgrade",
+        "why": "A node in mid-upgrade is briefly weaker, and rushed upgrades skip checks.",
+        "attack": "Look at what is exposed while a node is drained.",
+        "defend": "Do upgrades in order and verify each step.",
+        "proof": "Nothing extra is exposed during an upgrade."
+      }
+    },
+    {
+      "id": "badge-maintainable",
+      "kind": "badge",
+      "title": "Badge: Maintainable",
+      "lane": 1,
+      "requires": [
+        "mt-notes",
+        "mt-snap-habit",
+        "mt-config-backup",
+        "mt-upgrade",
+        "mt-alerts"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Operational excellence",
+      "what": "The lab is documented, backed up, monitored and you know how to patch it safely.",
+      "why": "A lab nobody can maintain gets abandoned. This badge is about staying in love with it.",
+      "proof": "Someone else can follow your notes and restore, patch and recover.",
+      "breakIt": "Go away for two weeks and see what breaks.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Badge of the Frenzied Flame: tended",
+        "why": "Neglected labs become exposed ones.",
+        "attack": "List what would go unpatched if you stopped looking.",
+        "defend": "Automate or schedule it.",
+        "proof": "Nothing depends on you remembering."
+      }
+    }
+  ]
+}

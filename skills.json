@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "title": "The Lands Between Lab",
+    "subtitle": "Learn how a cloud works by building a small one: erdtree, highlander, haligtree, huang and hester.",
+    "howToEdit": "Each branch lives in its own file under data/. Set \"done\": true on a node when you have built it, and \"hackerDone\": true when you have probed it. Unlocking and progress are worked out from the \"requires\" lists."
+  },
+  "branches": [
+    {
+      "id": "networking",
+      "title": "Networking",
+      "short": "Network",
+      "aws": "VPC",
+      "file": "data/networking.json",
+      "map": {
+        "tier": 0,
+        "lane": 1
+      },
+      "desc": "The trunk of the tree: addresses, names, bridges and measurements across erdtree, both hosts, hester and huang.",
+      "why": "Everything else sits on the network. If it is wrong, the failures show up somewhere else and look like something else."
+    },
+    {
+      "id": "proxmox",
+      "title": "Proxmox and VMs",
+      "short": "Proxmox",
+      "aws": "EC2",
+      "file": "data/proxmox.json",
+      "map": {
+        "tier": 1,
+        "lane": 0
+      },
+      "after": [
+        "networking"
+      ],
+      "desc": "Turn two HP machines into a small fleet you can create, clone, back up and move.",
+      "why": "Compute you can make and replace on demand is what Kubernetes will stand on."
+    },
+    {
+      "id": "storage",
+      "title": "Storage",
+      "short": "Storage",
+      "aws": "S3, EBS, EFS",
+      "file": "data/storage.json",
+      "map": {
+        "tier": 1,
+        "lane": 2
+      },
+      "after": [
+        "networking"
+      ],
+      "desc": "Use the NAS as an S3-style object store and as shares for backups and pod data.",
+      "why": "State is what makes a platform useful and failures painful. Knowing where data lives is the first half of protecting it."
+    },
+    {
+      "id": "kubernetes",
+      "title": "Kubernetes",
+      "short": "Kubernetes",
+      "aws": "EKS",
+      "file": "data/kubernetes.json",
+      "map": {
+        "tier": 2,
+        "lane": 0
+      },
+      "after": [
+        "proxmox"
+      ],
+      "desc": "Build a cluster across both hosts, spread apps over them, and watch it survive a host dying.",
+      "why": "This is the part of the toy AWS that decides where workloads run and brings them back when machines fail."
+    },
+    {
+      "id": "automation",
+      "title": "Automation",
+      "short": "Automation",
+      "aws": "CloudFormation and the EC2 API",
+      "file": "data/automation.json",
+      "map": {
+        "tier": 2,
+        "lane": 1
+      },
+      "after": [
+        "proxmox"
+      ],
+      "desc": "Drive the lab through its API and keep it in git, so it can be rebuilt from code.",
+      "why": "Code is what makes the lab feel like a cloud instead of a pile of machines you clicked together."
+    },
+    {
+      "id": "platform",
+      "title": "Platform services",
+      "short": "Platform",
+      "aws": "ELB, Route 53, ECR, CloudWatch",
+      "file": "data/platform.json",
+      "map": {
+        "tier": 3,
+        "lane": 0
+      },
+      "after": [
+        "kubernetes",
+        "storage"
+      ],
+      "desc": "Load balancing, ingress, names, a registry, secrets and monitoring on top of the cluster.",
+      "why": "Apps need more than a cluster: an address, a name, a certificate, an image and someone watching."
+    },
+    {
+      "id": "edge",
+      "title": "Edge: hester and huang",
+      "short": "Edge",
+      "aws": "Outposts and GPU instances",
+      "file": "data/edge.json",
+      "map": {
+        "tier": 3,
+        "lane": 2
+      },
+      "after": [
+        "kubernetes"
+      ],
+      "desc": "Bring in the Pi and the Jetson: a tiebreaker vote, an ARM worker and a GPU node.",
+      "why": "Real platforms mix architectures, special hardware and more than one failure domain."
+    },
+    {
+      "id": "security",
+      "title": "Security",
+      "short": "Security",
+      "aws": "IAM and security groups",
+      "file": "data/security.json",
+      "side": true,
+      "desc": "Keys, firewalls, patching and least privilege.",
+      "why": "Basics applied everywhere beat clever tricks applied in one place."
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy",
+      "short": "Privacy",
+      "aws": "Client VPN and DNS Firewall",
+      "file": "data/privacy.json",
+      "side": true,
+      "desc": "DNS filtering, a VPN and knowing what leaves the house.",
+      "why": "Privacy at home is mostly about exposure and outbound traffic you can actually see."
+    },
+    {
+      "id": "maintainability",
+      "title": "Maintainability",
+      "short": "Upkeep",
+      "aws": "Systems Manager and Backup",
+      "file": "data/maintainability.json",
+      "side": true,
+      "desc": "Notes, snapshots, config backups, alerts and upgrade drills.",
+      "why": "A lab nobody can maintain gets abandoned."
+    }
+  ],
+  "capstone": {
+    "id": "elden-lord",
+    "kind": "capstone",
+    "title": "Elden Lord: pull the plug",
+    "requires": [
+      "rune-network",
+      "rune-compute",
+      "rune-orchestration",
+      "rune-storage",
+      "rune-automation",
+      "rune-platform",
+      "rune-edge"
+    ],
+    "done": false,
+    "hackerDone": false,
+    "aws": "A multi-AZ service that survives a zone outage",
+    "what": "Run one real app across both hosts, built from code, with data in your own S3, a GPU service on huang, and dashboards. Then switch off one host and keep serving.",
+    "why": "This is the claim the whole tree builds toward: you made a small cloud, and it keeps working when a piece of it dies.",
+    "proof": "You switch off a host on camera or on a timer, the app keeps answering, and the dashboard shows the failure and the recovery.",
+    "breakIt": "Switch off the other host the next day, then switch off the network switch or the NAS and write down what each one takes with it.",
+    "hacker": {
+      "surface": "exposed",
+      "title": "The Frenzied Flame ending",
+      "why": "An attacker has the same goal as your failure test: make something stop. Knowing your weakest part before they do is the real win.",
+      "attack": "Write a one-page plan for how you would take the lab down with no inside help, then try the safe parts.",
+      "defend": "Fix the three cheapest weaknesses and write down the rest.",
+      "proof": "A tested list of how the lab fails and what each failure costs."
+    },
+    "map": {
+      "tier": 4,
+      "lane": 1
+    }
+  }
+}

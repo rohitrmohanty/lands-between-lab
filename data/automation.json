@@ -1,0 +1,176 @@
+{
+  "nodes": [
+    {
+      "id": "au-cloudinit",
+      "kind": "skill",
+      "title": "Cloud-init as user data",
+      "lane": 0,
+      "requires": [
+        "pve-template"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EC2 user data",
+      "what": "Pass a hostname, user, SSH key and first-boot script to a clone through cloud-init instead of logging in.",
+      "why": "User data is how a cloud configures a machine without anyone touching it. The same mechanism works on Proxmox.",
+      "proof": "A clone boots with its own name, user and key and no manual steps.",
+      "breakIt": "Give it a wrong key and see how you get locked out, then fix it from the config.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Secrets in user data",
+        "why": "User data is readable by whoever can see the VM config, so putting passwords in it leaks them.",
+        "attack": "Read the cloud-init config from the VM and from the host.",
+        "defend": "Pass keys, not passwords, and fetch real secrets later from a secret store.",
+        "proof": "No password appears in the config."
+      }
+    },
+    {
+      "id": "au-token",
+      "kind": "skill",
+      "title": "API access",
+      "lane": 2,
+      "requires": [
+        "pve-first-vm"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "IAM access keys",
+      "what": "Create a Proxmox API token with limited rights and use it from curl or pvesh to list your VMs.",
+      "why": "Everything in a cloud is an API call. Practising with a limited token is the safe way into automation.",
+      "proof": "A command-line call with the token lists your VMs and nothing it should not.",
+      "breakIt": "Remove a permission from the token and see which call fails.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Token theft",
+        "why": "A token in a script or repo is a key to the hypervisor.",
+        "attack": "Search your repos and shell history for the token.",
+        "defend": "Keep tokens out of git, give them the minimum rights, and rotate them.",
+        "proof": "A search finds no token in any repo."
+      }
+    },
+    {
+      "id": "au-tofu",
+      "kind": "skill",
+      "title": "Provision with OpenTofu",
+      "lane": 1,
+      "requires": [
+        "au-token",
+        "au-cloudinit"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Terraform or CloudFormation",
+      "what": "Write a small OpenTofu or Terraform file that creates a VM from the template and boots it with cloud-init.",
+      "why": "Code is a record of what exists and a way to recreate it. This is where the lab starts to feel like a cloud.",
+      "proof": "tofu apply creates the VM and tofu destroy removes it.",
+      "breakIt": "Change a value in the file and read the plan before applying it.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "State files",
+        "why": "The state file lists everything you built and may contain secrets.",
+        "attack": "Open the state file and look for secrets.",
+        "defend": "Keep state out of git or encrypt it.",
+        "proof": "No secret is stored in plain text."
+      }
+    },
+    {
+      "id": "au-rebuild",
+      "kind": "skill",
+      "title": "Destroy and rebuild",
+      "lane": 0,
+      "requires": [
+        "au-tofu"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Replacing instances instead of fixing them",
+      "what": "Destroy a worker VM and rebuild it from code, then rejoin it to the cluster.",
+      "why": "This is pets versus cattle in practice: replacing a broken machine is faster than repairing it.",
+      "proof": "A rebuilt worker is Ready again in under ten minutes without manual fixes.",
+      "breakIt": "Time it, then find the slowest manual step and automate it.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Disposable means clean",
+        "why": "Rebuilding is also the best answer to a compromise, as long as your template and code are trusted.",
+        "attack": "Think about what an attacker would try to keep after a rebuild.",
+        "defend": "Keep the template and the code protected and reviewed.",
+        "proof": "A rebuild removes anything planted on the VM."
+      }
+    },
+    {
+      "id": "au-ansible",
+      "kind": "skill",
+      "title": "Configure with Ansible",
+      "lane": 2,
+      "requires": [
+        "au-tofu",
+        "k8s-choose"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Systems Manager and user data scripts",
+      "what": "Write an Ansible playbook that installs your Kubernetes distribution on a fresh VM.",
+      "why": "Terraform creates machines, but something still has to configure them. A repeatable playbook beats a list of commands in your notes.",
+      "proof": "A fresh VM becomes a working node by running one playbook.",
+      "breakIt": "Run it twice and check that the second run changes nothing.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Automation with root",
+        "why": "A playbook runs with powerful access across your machines, so a tampered one affects all of them.",
+        "attack": "Check who can edit the playbook and which key it uses.",
+        "defend": "Keep it in git with review and use a dedicated key.",
+        "proof": "Only you and your friend can change what runs."
+      }
+    },
+    {
+      "id": "au-gitops",
+      "kind": "skill",
+      "title": "GitOps: the cluster from a repo",
+      "lane": 2,
+      "requires": [
+        "au-ansible",
+        "k8s-deploy"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A CodePipeline-style deployment",
+      "what": "Install Flux or Argo CD so the cluster applies whatever is in a git repo.",
+      "why": "The repo becomes the source of truth. Changes are reviewed, recorded and reversible, which is what makes shared editing safe.",
+      "proof": "A change merged to git appears in the cluster without you running kubectl.",
+      "breakIt": "Edit something in the cluster by hand and watch the tool revert it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The repo is the control plane",
+        "why": "Whoever can push to the repo can change the cluster.",
+        "attack": "List who can push to the repo and whether pushes need review.",
+        "defend": "Protect the main branch and require review.",
+        "proof": "Nobody can change the cluster without a reviewed commit."
+      }
+    },
+    {
+      "id": "rune-automation",
+      "kind": "rune",
+      "title": "Great Rune: Automation",
+      "lane": 1,
+      "requires": [
+        "au-rebuild",
+        "au-gitops"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Infrastructure as code",
+      "what": "You can create, configure and deploy to your lab from code, and rebuild it when it breaks.",
+      "why": "This turns a lab you operate into a platform you describe. It is the closest thing to a cloud console in the whole tree.",
+      "proof": "A destroyed VM comes back, joined and running its apps, from code alone.",
+      "breakIt": "Destroy a worker and a deployment at the same time and recover both from git.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Rune of the Frenzied Flame: the keys",
+        "why": "You can say who and what holds the power to change your lab: tokens, keys, repos and runners.",
+        "attack": "List every credential that can change the lab.",
+        "defend": "Remove or limit any that you cannot justify.",
+        "proof": "Each credential has a reason and an owner."
+      }
+    }
+  ]
+}

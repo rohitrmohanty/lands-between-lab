@@ -1,0 +1,146 @@
+{
+  "nodes": [
+    {
+      "id": "sec-ssh",
+      "kind": "skill",
+      "title": "SSH keys, no passwords",
+      "lane": 1,
+      "requires": [
+        "connectivity"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EC2 key pairs",
+      "what": "Create an SSH key pair, install the public key on every machine, and turn off password login.",
+      "why": "Passwords can be guessed by anyone who reaches the port. Keys cannot.",
+      "proof": "Password login is refused on every machine and key login works.",
+      "breakIt": "Turn off password login without testing a key first, then recover from the console.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The front door of every VM",
+        "why": "SSH is the most common way into a Linux machine, and weak passwords are the most common way through it.",
+        "attack": "Try to log in with a password from another machine.",
+        "defend": "Protect your private key with a passphrase and keep it off shared machines.",
+        "proof": "Password attempts are refused."
+      }
+    },
+    {
+      "id": "sec-firewall",
+      "kind": "skill",
+      "title": "Per-VM firewall",
+      "lane": 0,
+      "requires": [
+        "bridges"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Security groups",
+      "what": "Turn on the Proxmox firewall and allow only SSH and the ports each VM actually needs.",
+      "why": "Default-open is how lateral movement happens. A firewall per VM is the security group idea.",
+      "proof": "A blocked port times out and an allowed one works.",
+      "breakIt": "Block SSH to a VM by mistake and use the console to fix it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Default-open",
+        "why": "Without rules, a compromised VM can reach every other one.",
+        "attack": "Rerun the lab scan from one VM and compare what it sees.",
+        "defend": "Deny by default and allow only what is needed.",
+        "proof": "A VM sees only the ports you allowed."
+      }
+    },
+    {
+      "id": "sec-patch",
+      "kind": "skill",
+      "title": "Patch cadence",
+      "lane": 2,
+      "requires": [
+        "pve-repos"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Patch Manager",
+      "what": "Pick a regular time to update hosts and VMs, and write down how you do it.",
+      "why": "Most compromises use bugs that already have fixes. A habit beats a heroic catch-up.",
+      "proof": "A dated list of when each machine was last patched.",
+      "breakIt": "Skip a month and see how much has piled up.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Old versions",
+        "why": "Old versions carry known bugs, but exploiting them still needs a way to reach the machine.",
+        "attack": "Compare versions against the latest and list known fixes you lack.",
+        "defend": "Patch on a schedule.",
+        "proof": "Every machine is within one cycle of current."
+      }
+    },
+    {
+      "id": "sec-tokens",
+      "kind": "skill",
+      "title": "Least-privilege tokens and users",
+      "lane": 1,
+      "requires": [
+        "sec-ssh",
+        "au-token"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "IAM roles and policies",
+      "what": "Give each tool its own user or token with only the rights it needs, and stop using shared root.",
+      "why": "Least privilege limits the damage when one credential leaks.",
+      "proof": "Each tool has its own limited identity.",
+      "breakIt": "Remove a right and see exactly which action fails.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Over-powered credentials",
+        "why": "A credential with more power than its job needs turns a small leak into a big one.",
+        "attack": "List what each token can do and look for admin rights where they are not needed.",
+        "defend": "Trim every identity to the minimum.",
+        "proof": "No tool runs as root without a reason."
+      }
+    },
+    {
+      "id": "sec-bruteforce",
+      "kind": "skill",
+      "hackerOnly": true,
+      "title": "Break your own SSH",
+      "lane": 0,
+      "requires": [
+        "sec-ssh"
+      ],
+      "hackerDone": false,
+      "hacker": {
+        "surface": "exposed",
+        "title": "Break your own SSH",
+        "why": "Brute force is noisy but works against weak passwords. Seeing it in your own logs makes the fix concrete.",
+        "attack": "On a throwaway VM with a password turned on, try a handful of wrong guesses and read the auth log.",
+        "defend": "Install fail2ban, then switch to keys and try again.",
+        "proof": "The log shows the attempts blocked or refused."
+      }
+    },
+    {
+      "id": "badge-hardened",
+      "kind": "badge",
+      "title": "Badge: Hardened",
+      "lane": 1,
+      "requires": [
+        "sec-firewall",
+        "sec-patch",
+        "sec-tokens"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A basic security baseline",
+      "what": "Every machine has keys, a firewall, a patch habit and limited credentials.",
+      "why": "Good security is mostly boring basics applied everywhere. This badge says you did that.",
+      "proof": "A one-page checklist, ticked for every machine.",
+      "breakIt": "Add a new VM and see whether the checklist covers it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Badge of the Frenzied Flame: baseline",
+        "why": "Your baseline is only as strong as the machine you forgot.",
+        "attack": "Look for any machine that is missing a checklist item.",
+        "defend": "Fix it or remove it.",
+        "proof": "The checklist covers every machine."
+      }
+    }
+  ]
+}

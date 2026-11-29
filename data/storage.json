@@ -1,0 +1,196 @@
+{
+  "nodes": [
+    {
+      "id": "st-nas-map",
+      "kind": "skill",
+      "title": "Know your NAS",
+      "lane": 1,
+      "requires": [
+        "fixed-addresses"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "The storage fleet",
+      "what": "Note the NAS make and model, its address, which protocols it speaks (SMB, NFS, S3), and how much space is free.",
+      "why": "Every storage decision depends on what the NAS can offer. Many NAS boxes serve files but need an add-on for S3.",
+      "proof": "A short note listing protocols, address and free space.",
+      "breakIt": "Reboot the NAS and note which of your services notice.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The shared box",
+        "why": "A NAS often holds everything and runs old software with default shares left open.",
+        "attack": "List the shares and see which are open to guests.",
+        "defend": "Disable guest access and update the NAS software.",
+        "proof": "Every share asks for a login."
+      }
+    },
+    {
+      "id": "st-s3",
+      "kind": "skill",
+      "title": "S3 on the NAS",
+      "lane": 0,
+      "requires": [
+        "st-nas-map"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "S3",
+      "what": "Turn on the NAS's S3 layer, or run MinIO or Garage on it. Make a bucket and a key, and use the aws CLI with --endpoint-url.",
+      "why": "S3 is an API, not a disk. Using it through the CLI shows how apps store objects without any mounted drive.",
+      "proof": "aws s3 cp to your bucket works and the file appears.",
+      "breakIt": "Use a wrong key and read the error, then use a key that can only read.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Keys and buckets",
+        "why": "A bucket is protected only by its policy and keys. Public buckets and leaked keys are among the most common cloud leaks.",
+        "attack": "Try listing the bucket without credentials.",
+        "defend": "Keep buckets private and give each app its own limited key.",
+        "proof": "An anonymous request is refused."
+      }
+    },
+    {
+      "id": "st-nfs",
+      "kind": "skill",
+      "title": "Shares for VMs and pods",
+      "lane": 2,
+      "requires": [
+        "st-nas-map"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EFS",
+      "what": "Export an NFS share from the NAS and mount it on a VM.",
+      "why": "Block storage belongs to one machine. A share can be used by several, which is what backups and some pods need.",
+      "proof": "A file written on one VM is visible from another.",
+      "breakIt": "Disconnect the NAS while a VM has the share mounted and see what hangs.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Trust by address",
+        "why": "NFS usually trusts clients by IP address, so anything that can claim an allowed address can read the share.",
+        "attack": "Check which addresses the export allows and whether root is squashed.",
+        "defend": "Allow only specific hosts and map root to nobody.",
+        "proof": "Only the intended hosts can mount it."
+      }
+    },
+    {
+      "id": "st-app-s3",
+      "kind": "skill",
+      "title": "An app that uses S3",
+      "lane": 0,
+      "requires": [
+        "st-s3",
+        "k8s-deploy"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "An application using S3",
+      "what": "Run a pod that writes to your bucket with a key held in a Kubernetes Secret.",
+      "why": "This is how real apps use storage: an endpoint, a bucket and a limited key, not a mounted disk.",
+      "proof": "Data written by the pod is still in the bucket after you delete and recreate the pod.",
+      "breakIt": "Remove the Secret and see how the app fails.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Credentials in the cluster",
+        "why": "A key stored as a Secret is only base64, so anyone who can read Secrets can use it.",
+        "attack": "Read the Secret from the cluster and use the key from outside.",
+        "defend": "Limit who can read Secrets and give the key the least access.",
+        "proof": "The key can do only what the app needs."
+      }
+    },
+    {
+      "id": "st-pv",
+      "kind": "skill",
+      "title": "Persistent volumes",
+      "lane": 1,
+      "requires": [
+        "st-nfs",
+        "k8s-deploy"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EBS volumes for pods",
+      "what": "Create a PersistentVolumeClaim backed by the NFS share and run a pod that keeps its data across restarts.",
+      "why": "Pods are disposable. Anything that must survive needs a volume that outlives them.",
+      "proof": "A pod writes a file, is deleted, and the new pod reads it.",
+      "breakIt": "Move the pod to the other host and check that the data follows.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Shared data",
+        "why": "A volume on a shared export may be readable by other pods or hosts.",
+        "attack": "Mount the same share from another pod and see what you can read.",
+        "defend": "Use one path per app and restrict access.",
+        "proof": "A pod cannot read another app's folder."
+      }
+    },
+    {
+      "id": "st-vm-backup",
+      "kind": "skill",
+      "title": "Back up and restore a VM",
+      "lane": 2,
+      "requires": [
+        "st-nfs",
+        "pve-snapshots"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "AWS Backup",
+      "what": "Point Proxmox backups at the NAS share, run a scheduled job, and do a real restore.",
+      "why": "A backup you have never restored is a guess. The restore test is the part that counts.",
+      "proof": "A VM restored from the NAS backup boots and works.",
+      "breakIt": "Delete a VM and restore it from last night's backup.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "The backup target",
+        "why": "The NAS now holds copies of everything, so compromising it compromises all of it.",
+        "attack": "Check who can write to the backup share and whether old backups can be deleted.",
+        "defend": "Use a write-only account for backups where possible and keep an offline copy.",
+        "proof": "A compromised VM cannot delete its own backups."
+      }
+    },
+    {
+      "id": "st-public-bucket",
+      "kind": "skill",
+      "hackerOnly": true,
+      "title": "The open bucket",
+      "lane": 0,
+      "requires": [
+        "st-app-s3"
+      ],
+      "hackerDone": false,
+      "hacker": {
+        "surface": "exposed",
+        "title": "The open bucket",
+        "why": "Open buckets leak data quietly, because nothing breaks when a bucket is public.",
+        "attack": "Make a test bucket public on purpose, fetch an object from outside the lab, and see how little it takes.",
+        "defend": "Return it to private and add a rule or check that alerts on public access.",
+        "proof": "A private bucket refuses the same request."
+      }
+    },
+    {
+      "id": "rune-storage",
+      "kind": "rune",
+      "title": "Great Rune: Storage",
+      "lane": 1,
+      "requires": [
+        "st-vm-backup",
+        "st-pv",
+        "st-app-s3"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "S3, EBS and EFS you can explain",
+      "what": "You can store objects, shared files and pod data, and you have restored from a backup.",
+      "why": "Stateful things make a platform useful and make failures painful. This rune means your data has a plan.",
+      "proof": "Data survives a pod, a VM and a restore.",
+      "breakIt": "Lose a pod, a VM and a share in turn and recover each.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Rune of the Frenzied Flame: the data",
+        "why": "You know where your data lives and who can read each copy.",
+        "attack": "List every copy of your data and who can read it.",
+        "defend": "Reduce the list or lock each entry down.",
+        "proof": "No copy has unknown readers."
+      }
+    }
+  ]
+}

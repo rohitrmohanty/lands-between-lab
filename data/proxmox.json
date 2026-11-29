@@ -1,0 +1,222 @@
+{
+  "nodes": [
+    {
+      "id": "pve-hosts",
+      "kind": "skill",
+      "title": "Name your hosts",
+      "lane": 1,
+      "requires": [
+        "erdtree"
+      ],
+      "done": true,
+      "hackerDone": false,
+      "aws": "The physical fleet AWS hides from you",
+      "what": "Give each HP a hostname (highlander, haligtree) and a fixed address, and log in to both web UIs on port 8006.",
+      "why": "A hostname set at install is hard to change later, and the web UI is how you see and control everything. Two hosts means two separate UIs until you cluster them.",
+      "proof": "Both https://<name>:8006 pages load and show the right node name.",
+      "breakIt": "Open a host by IP and then by name, and see which certificate warning each one gives.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The hypervisor login",
+        "why": "Whoever controls the hypervisor controls every VM on it, so the login on port 8006 is the highest-value door in the lab.",
+        "attack": "From another machine, check that the login page loads, and whether it is also reachable from outside your LAN.",
+        "defend": "Keep port 8006 LAN-only, use a strong root password, and add a second factor.",
+        "proof": "Port 8006 answers on the LAN and not from the internet."
+      }
+    },
+    {
+      "id": "pve-repos",
+      "kind": "skill",
+      "title": "Updates that work",
+      "lane": 1,
+      "requires": [
+        "pve-hosts"
+      ],
+      "done": true,
+      "hackerDone": false,
+      "aws": "Someone else patching the hypervisor",
+      "what": "Disable the enterprise repositories, enable the no-subscription one, then refresh and upgrade.",
+      "why": "A fresh install points at a paid repository, so updates fail until you fix it. In AWS the provider patches the hypervisor; here that job is yours.",
+      "proof": "Updates > Refresh ends with TASK OK and Upgrade has nothing pending.",
+      "breakIt": "Re-enable the enterprise repo by mistake and read the error apt gives.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Unpatched host",
+        "why": "An unpatched hypervisor is a known-vulnerability target, though exploiting it needs network access to the host first.",
+        "attack": "Compare your installed version with the latest release notes and look for security fixes you lack.",
+        "defend": "Patch on a schedule and read the release notes first.",
+        "proof": "Your version matches the current release."
+      }
+    },
+    {
+      "id": "pve-storage",
+      "kind": "skill",
+      "title": "Know your storage",
+      "lane": 1,
+      "requires": [
+        "pve-repos"
+      ],
+      "done": true,
+      "hackerDone": false,
+      "aws": "EBS volumes and S3 buckets, loosely",
+      "what": "Learn the difference between local (files, ISOs, backups) and a thin pool (VM disks), and build a pool on the spare NVMe.",
+      "why": "VM disks, ISOs and backups want different storage. A thin pool gives you snapshots and space that is used only as it is needed.",
+      "proof": "You can say which storage holds ISOs, which holds VM disks, and how full each one is.",
+      "breakIt": "Fill a thin pool inside a throwaway VM and see what the warning looks like before it is really full.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "The shared pool",
+        "why": "A thin pool is shared by every VM on it, so one VM can fill it and starve the rest.",
+        "attack": "In a test VM, write until the pool usage climbs and see what the other VMs experience.",
+        "defend": "Size disks sensibly and watch pool usage.",
+        "proof": "Pool usage is on a dashboard or in your routine."
+      }
+    },
+    {
+      "id": "pve-first-vm",
+      "kind": "skill",
+      "title": "First VM from an ISO",
+      "lane": 1,
+      "requires": [
+        "pve-storage"
+      ],
+      "done": true,
+      "hackerDone": false,
+      "aws": "RunInstances",
+      "what": "Upload an installer ISO, create a VM, choose the thin pool for its disk, and install the OS.",
+      "why": "Doing it by hand once shows every setting a template will later hide: CPU type, disk bus, network model, boot order.",
+      "proof": "A VM boots from its own disk and gets an address on your LAN.",
+      "breakIt": "Detach the ISO and boot, then delete the boot disk and see what the VM does.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "A new machine on your network",
+        "why": "Every VM is another host with its own services and its own patching, so a forgotten test VM is a classic foothold.",
+        "attack": "List your VMs and check which ones run services you do not need.",
+        "defend": "Delete VMs you do not use and install only what each needs.",
+        "proof": "Every VM has a purpose you can state."
+      }
+    },
+    {
+      "id": "pve-template",
+      "kind": "skill",
+      "title": "Golden template",
+      "lane": 0,
+      "requires": [
+        "pve-first-vm"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "AMI",
+      "what": "Install one VM with cloud-init and the QEMU guest agent, clean it, and convert it to a template.",
+      "why": "A template makes every new machine identical and quick, which is the difference between treating machines as pets and as cattle.",
+      "proof": "You can create a new VM from the template in under a minute.",
+      "breakIt": "Change something in the template and check that older clones do not change.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Baked-in secrets",
+        "why": "Anything left in the template (keys, passwords, shell history) is copied into every clone.",
+        "attack": "Clone it and look for SSH keys, shell history and saved passwords.",
+        "defend": "Clean the machine before converting it, and inject keys at first boot.",
+        "proof": "A fresh clone carries no secrets of its own."
+      }
+    },
+    {
+      "id": "pve-snapshots",
+      "kind": "skill",
+      "title": "Snapshots and backups",
+      "lane": 2,
+      "requires": [
+        "pve-first-vm"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EBS snapshots and AWS Backup",
+      "what": "Take a snapshot, break something, and roll back. Then run a full backup job and note where the file lands.",
+      "why": "A snapshot is a quick undo on the same disk, and a backup is a copy that survives the disk. Knowing the difference is the point.",
+      "proof": "You rolled back a deliberate mistake and listed a backup file.",
+      "breakIt": "Delete a file in a VM, restore the snapshot, and check it came back.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Backups hold everything",
+        "why": "A backup is a full copy of a machine, secrets included, so whoever can read the backup files effectively owns the VM.",
+        "attack": "Check who can read the backup folder and whether backups are encrypted.",
+        "defend": "Restrict access to backup storage and encrypt backups that leave the host.",
+        "proof": "You know exactly who can read your backups."
+      }
+    },
+    {
+      "id": "pve-clones",
+      "kind": "skill",
+      "title": "Clone four VMs",
+      "lane": 0,
+      "requires": [
+        "pve-template"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Launching several instances from an AMI",
+      "what": "Create all four lab VMs from the template, each with its own name, address and SSH key.",
+      "why": "This is the moment the lab becomes repeatable: rebuilding a VM becomes a clone, not an afternoon.",
+      "proof": "Four VMs from one template, each with its own name and address.",
+      "breakIt": "Delete one clone and recreate it, timing how long it takes.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Identical machines",
+        "why": "Clones share the same software and often the same weaknesses, so one flaw applies four times.",
+        "attack": "Check whether the clones share SSH host keys or machine IDs.",
+        "defend": "Regenerate host keys and machine IDs on first boot.",
+        "proof": "No two VMs share an SSH host key."
+      }
+    },
+    {
+      "id": "pve-migrate",
+      "kind": "skill",
+      "title": "Move a VM to the other host",
+      "lane": 2,
+      "requires": [
+        "pve-snapshots",
+        "latency"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Moving an instance between zones",
+      "what": "Back up a VM on highlander and restore it on haligtree, and compare how long each step takes.",
+      "why": "Until the hosts are clustered, backup and restore is how workloads move. It shows what really has to travel: disks, config and network identity.",
+      "proof": "The restored VM boots on the other host and is reachable.",
+      "breakIt": "Restore it under a new ID and see what happens to its MAC address and IP.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Data in motion",
+        "why": "Copying a VM sends its whole disk across the network, readable by anyone who can watch an untrusted path.",
+        "attack": "Capture the transfer and see whether the disk contents are plain.",
+        "defend": "Use an encrypted transfer or a trusted wired path.",
+        "proof": "You can say how the data was protected in transit."
+      }
+    },
+    {
+      "id": "rune-compute",
+      "kind": "rune",
+      "title": "Great Rune: Compute",
+      "lane": 1,
+      "requires": [
+        "pve-clones",
+        "pve-migrate"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EC2 you can explain",
+      "what": "You can create, clone, back up, restore and move machines across both hosts on demand.",
+      "why": "Kubernetes needs machines you can make and replace without thinking. This rune says you have that.",
+      "proof": "A fresh VM goes from nothing to reachable in a few minutes, and you can move or rebuild any of the four.",
+      "breakIt": "Pick a VM at random and rebuild it from the template.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Rune of the Frenzied Flame: the hosts",
+        "why": "You know what each host and VM runs and what each can touch, which is exactly what an attacker has to work out.",
+        "attack": "Draw the hosts and VMs as an attacker would, with the likely entry points marked.",
+        "defend": "Close or consciously accept each entry point.",
+        "proof": "The drawing exists and each entry point has a decision."
+      }
+    }
+  ]
+}

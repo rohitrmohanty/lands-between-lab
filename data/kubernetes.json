@@ -1,0 +1,219 @@
+{
+  "nodes": [
+    {
+      "id": "k8s-choose",
+      "kind": "skill",
+      "title": "Choose a distribution",
+      "lane": 1,
+      "requires": [
+        "pve-clones"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "Choosing between EKS options",
+      "what": "Compare k3s, Talos and kubeadm, and pick one. k3s is the lightest and also runs on ARM.",
+      "why": "The choice sets how much you learn versus how much just works, and how much of each 4 to 6 GB VM is left for workloads.",
+      "proof": "A written one-paragraph decision with your reasons.",
+      "breakIt": "Estimate each option's memory use and check that it fits your VMs.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Supply chain",
+        "why": "The installer and images you pull run as root on your machines, so where they come from matters.",
+        "attack": "Check where the install script downloads from and whether it verifies what it gets.",
+        "defend": "Pin versions and verify checksums or signatures.",
+        "proof": "You know where your cluster software came from."
+      }
+    },
+    {
+      "id": "k8s-control",
+      "kind": "skill",
+      "title": "First control plane",
+      "lane": 1,
+      "requires": [
+        "k8s-choose"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "The EKS control plane",
+      "what": "Install the control plane on one VM and run kubectl get nodes from your own machine.",
+      "why": "The control plane holds the cluster's state and decisions. Seeing it run on one node shows what everything else depends on.",
+      "proof": "kubectl get nodes shows one Ready node, and you can name the control plane components.",
+      "breakIt": "Stop the control plane service and see which kubectl commands fail and which pods keep running.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "The API server",
+        "why": "The Kubernetes API controls everything in the cluster, and the credentials in your kubeconfig are as powerful as root.",
+        "attack": "Check what the API allows without credentials, and who can read your kubeconfig.",
+        "defend": "Keep the API LAN-only, protect kubeconfig files, and avoid cluster-admin for daily use.",
+        "proof": "An unauthenticated request is refused."
+      }
+    },
+    {
+      "id": "k8s-workers",
+      "kind": "skill",
+      "title": "Join workers across both hosts",
+      "lane": 1,
+      "requires": [
+        "k8s-control",
+        "connectivity"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "EKS worker nodes",
+      "what": "Join three more VMs as workers so the cluster spans highlander and haligtree.",
+      "why": "Workers are where your apps run. Having them on both hosts is what makes failure testing meaningful.",
+      "proof": "kubectl get nodes lists four Ready nodes, two on each host.",
+      "breakIt": "Join a node with the wrong time or a different address and read the error.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Join tokens",
+        "why": "A join token lets a machine become part of the cluster, so a leaked token is a way to plant a rogue node.",
+        "attack": "Find out how long the join token stays valid and where it is stored.",
+        "defend": "Use short-lived tokens and delete them after use.",
+        "proof": "Old tokens no longer work."
+      }
+    },
+    {
+      "id": "k8s-deploy",
+      "kind": "skill",
+      "title": "Deploy and expose an app",
+      "lane": 1,
+      "requires": [
+        "k8s-workers"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "An ECS or EKS service behind a load balancer",
+      "what": "Run a small web app as a Deployment with three replicas and reach it through a Service.",
+      "why": "Deployments, ReplicaSets and Services are the vocabulary of everything else. Once these make sense, most manifests are variations.",
+      "proof": "You reach the app from your laptop and can say which pod answered.",
+      "breakIt": "Delete a pod and watch Kubernetes replace it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "An exposed service",
+        "why": "Every Service you expose is a door, and it is easy to expose one to the whole LAN without meaning to.",
+        "attack": "List which Services are reachable from outside the cluster and on which ports.",
+        "defend": "Expose only what you need and use ClusterIP by default.",
+        "proof": "Each reachable port has a reason."
+      }
+    },
+    {
+      "id": "k8s-spread",
+      "kind": "skill",
+      "title": "Spread across failure domains",
+      "lane": 0,
+      "requires": [
+        "k8s-deploy"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A multi-AZ deployment",
+      "what": "Label nodes by host and use topology spread or anti-affinity so replicas land on both hosts.",
+      "why": "Three replicas on one host are one failure waiting to happen. Spreading is how Kubernetes turns two hosts into real availability.",
+      "proof": "kubectl get pods -o wide shows replicas on both hosts.",
+      "breakIt": "Remove the spread rule and see where the scheduler puts everything.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "Scheduling is not security",
+        "why": "Placement rules limit damage if one node is compromised, but they are not a security boundary on their own.",
+        "attack": "Check whether a pod can land on the same node as a sensitive workload.",
+        "defend": "Use taints and namespaces for anything sensitive.",
+        "proof": "Sensitive pods run only where you decided."
+      }
+    },
+    {
+      "id": "k8s-audit",
+      "kind": "skill",
+      "hackerOnly": true,
+      "title": "Attack your Kubernetes",
+      "lane": 2,
+      "requires": [
+        "k8s-deploy"
+      ],
+      "hackerDone": false,
+      "hacker": {
+        "surface": "exposed",
+        "title": "Attack your Kubernetes",
+        "why": "Default setups have real weaknesses: privileged pods, open dashboards, broad service-account rights. A scanner finds them for you.",
+        "attack": "Run kube-bench and kubescape against your own cluster and read the failures.",
+        "defend": "Fix the highest findings, then rerun and watch the score improve.",
+        "proof": "A before-and-after report with the top findings fixed."
+      }
+    },
+    {
+      "id": "k8s-hostfail",
+      "kind": "skill",
+      "title": "Pull the plug on one host",
+      "lane": 0,
+      "requires": [
+        "k8s-spread"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "An availability zone outage",
+      "what": "Power off highlander or haligtree while the app is running and watch what Kubernetes does.",
+      "why": "This is the whole point of the cluster. Until you watch a node vanish and pods reappear, availability is a theory.",
+      "proof": "The app stays reachable, pods move to the surviving host, and you have timings.",
+      "breakIt": "Do it again with the host that runs the control plane and see what stops.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Denial by outage",
+        "why": "An attacker who can switch off or flood one host tests the same thing, so you should know the answer first.",
+        "attack": "Note what stops working, and for how long, when each host is off.",
+        "defend": "Remove the single points of failure you found, such as one control plane.",
+        "proof": "You have a written list of single points of failure."
+      }
+    },
+    {
+      "id": "k8s-ha",
+      "kind": "skill",
+      "title": "Highly available control plane",
+      "lane": 0,
+      "requires": [
+        "k8s-hostfail"
+      ],
+      "optional": true,
+      "done": false,
+      "hackerDone": false,
+      "aws": "A multi-AZ EKS control plane",
+      "what": "Run three control plane members so the cluster survives losing one. Two hosts cannot do it alone, so the third member needs another machine such as hester.",
+      "why": "etcd needs a majority, so two members cannot survive losing one. Three can, which is why the numbers are odd.",
+      "proof": "Stop one control plane node and kubectl still works.",
+      "breakIt": "Stop two and watch the cluster refuse changes.",
+      "note": "Stretch goal. Needs a third failure domain.",
+      "hacker": {
+        "surface": "reduced",
+        "title": "More doors",
+        "why": "More control plane nodes mean more API endpoints and more copies of the cluster secrets.",
+        "attack": "Check that every control plane node enforces the same access rules.",
+        "defend": "Treat each control plane node as equally sensitive.",
+        "proof": "All members have the same hardening."
+      }
+    },
+    {
+      "id": "rune-orchestration",
+      "kind": "rune",
+      "title": "Great Rune: Orchestration",
+      "lane": 1,
+      "requires": [
+        "k8s-hostfail",
+        "k8s-deploy"
+      ],
+      "done": false,
+      "hackerDone": false,
+      "aws": "A working EKS cluster",
+      "what": "You can run, spread and recover apps on a cluster that spans both hosts.",
+      "why": "This is the core of your toy AWS: workloads that no longer care which machine they run on.",
+      "proof": "You survived a host outage with the app still serving.",
+      "breakIt": "Rebuild a worker from the template and rejoin it.",
+      "hacker": {
+        "surface": "exposed",
+        "title": "Rune of the Frenzied Flame: the cluster",
+        "why": "You can describe the cluster the way an attacker sees it: the API, the tokens, the exposed services and the weak workloads.",
+        "attack": "Write down the three easiest ways into your cluster.",
+        "defend": "Fix or consciously accept each one.",
+        "proof": "Three entries, each with a decision."
+      }
+    }
+  ]
+}
