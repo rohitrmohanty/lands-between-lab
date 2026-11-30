@@ -1,38 +1,43 @@
 {
   "meta": {
-    "title": "The Lands Between Lab",
-    "subtitle": "Learn how a cloud works by building a small one: erdtree, highlander, haligtree, huang and hester.",
-    "howToEdit": "Each branch lives in its own file under data/. Set \"done\": true on a node when you have built it, and \"hackerDone\": true when you have probed it. Unlocking and progress are worked out from the \"requires\" lists."
+    "title": "Lands Between Lab",
+    "subtitle": "Build a small cloud at home: erdtree, highlander, haligtree, hester and huang.",
+    "howToEdit": "Each branch is one file in data/. Set \"done\": true when you build a skill, and \"attack\": {\"done\": true} when you probe it. Runes, badges and unlocking are worked out for you."
   },
-  "branches": [
+  "phases": [
     {
-      "id": "networking",
-      "title": "Networking",
-      "short": "Network",
-      "aws": "VPC",
-      "file": "data/networking.json",
-      "map": {
-        "tier": 0,
-        "lane": 1
-      },
-      "desc": "The trunk of the tree: addresses, names, bridges and measurements across erdtree, both hosts, hester and huang.",
-      "why": "Everything else sits on the network. If it is wrong, the failures show up somewhere else and look like something else."
+      "id": 1,
+      "title": "Phase 1: two hosts",
+      "why": "Everything here runs on highlander and haligtree."
     },
     {
-      "id": "proxmox",
-      "title": "Proxmox and VMs",
-      "short": "Proxmox",
+      "id": 2,
+      "title": "Phase 2: all four",
+      "why": "Adds hester and huang for quorum, ARM and a GPU."
+    }
+  ],
+  "branches": [
+    {
+      "id": "network",
+      "title": "Network",
+      "short": "Network",
+      "aws": "VPC",
+      "file": "data/network.json",
+      "why": "Everything runs over it, so faults here show up everywhere else.",
+      "phase": 1,
+      "after": []
+    },
+    {
+      "id": "compute",
+      "title": "Compute",
+      "short": "Compute",
       "aws": "EC2",
-      "file": "data/proxmox.json",
-      "map": {
-        "tier": 1,
-        "lane": 0
-      },
+      "file": "data/compute.json",
+      "why": "Machines you can create and replace on demand are what the cluster stands on.",
+      "phase": 1,
       "after": [
-        "networking"
-      ],
-      "desc": "Turn two HP machines into a small fleet you can create, clone, back up and move.",
-      "why": "Compute you can make and replace on demand is what Kubernetes will stand on."
+        "network"
+      ]
     },
     {
       "id": "storage",
@@ -40,15 +45,11 @@
       "short": "Storage",
       "aws": "S3, EBS, EFS",
       "file": "data/storage.json",
-      "map": {
-        "tier": 1,
-        "lane": 2
-      },
+      "why": "Data has to outlive the pods and machines that use it.",
+      "phase": 1,
       "after": [
-        "networking"
-      ],
-      "desc": "Use the NAS as an S3-style object store and as shares for backups and pod data.",
-      "why": "State is what makes a platform useful and failures painful. Knowing where data lives is the first half of protecting it."
+        "network"
+      ]
     },
     {
       "id": "kubernetes",
@@ -56,64 +57,72 @@
       "short": "Kubernetes",
       "aws": "EKS",
       "file": "data/kubernetes.json",
-      "map": {
-        "tier": 2,
-        "lane": 0
-      },
+      "why": "The cluster decides where apps run and brings them back when machines fail.",
+      "phase": 1,
       "after": [
-        "proxmox"
-      ],
-      "desc": "Build a cluster across both hosts, spread apps over them, and watch it survive a host dying.",
-      "why": "This is the part of the toy AWS that decides where workloads run and brings them back when machines fail."
+        "compute"
+      ]
     },
     {
       "id": "automation",
       "title": "Automation",
       "short": "Automation",
-      "aws": "CloudFormation and the EC2 API",
+      "aws": "CloudFormation",
       "file": "data/automation.json",
-      "map": {
-        "tier": 2,
-        "lane": 1
-      },
+      "why": "Code turns a lab you click together into one you can rebuild.",
+      "phase": 1,
       "after": [
-        "proxmox"
-      ],
-      "desc": "Drive the lab through its API and keep it in git, so it can be rebuilt from code.",
-      "why": "Code is what makes the lab feel like a cloud instead of a pile of machines you clicked together."
+        "compute"
+      ]
     },
     {
       "id": "platform",
-      "title": "Platform services",
+      "title": "Platform",
       "short": "Platform",
       "aws": "ELB, Route 53, ECR, CloudWatch",
       "file": "data/platform.json",
-      "map": {
-        "tier": 3,
-        "lane": 0
-      },
+      "why": "Apps need names, certificates, images and monitoring on top of the cluster.",
+      "phase": 1,
       "after": [
         "kubernetes",
         "storage"
-      ],
-      "desc": "Load balancing, ingress, names, a registry, secrets and monitoring on top of the cluster.",
-      "why": "Apps need more than a cluster: an address, a name, a certificate, an image and someone watching."
+      ]
     },
     {
-      "id": "edge",
-      "title": "Edge: hester and huang",
-      "short": "Edge",
-      "aws": "Outposts and GPU instances",
-      "file": "data/edge.json",
-      "map": {
-        "tier": 3,
-        "lane": 2
-      },
+      "id": "hester",
+      "title": "Hester (Pi 5)",
+      "short": "Hester",
+      "aws": "Graviton",
+      "file": "data/hester.json",
+      "why": "An ARM node and a Wi-Fi experiment, outside the two hosts.",
+      "phase": 2,
       "after": [
-        "kubernetes"
-      ],
-      "desc": "Bring in the Pi and the Jetson: a tiebreaker vote, an ARM worker and a GPU node.",
-      "why": "Real platforms mix architectures, special hardware and more than one failure domain."
+        "boss-1"
+      ]
+    },
+    {
+      "id": "huang",
+      "title": "Huang (Jetson)",
+      "short": "Huang",
+      "aws": "GPU instances",
+      "file": "data/huang.json",
+      "why": "The lab's only GPU, scheduled like any other resource.",
+      "phase": 2,
+      "after": [
+        "boss-1"
+      ]
+    },
+    {
+      "id": "region",
+      "title": "Region",
+      "short": "Region",
+      "aws": "A multi-AZ region",
+      "file": "data/region.json",
+      "why": "Quorum across machines, so the lab survives losing either host.",
+      "phase": 2,
+      "after": [
+        "hester"
+      ]
     },
     {
       "id": "security",
@@ -121,9 +130,8 @@
       "short": "Security",
       "aws": "IAM and security groups",
       "file": "data/security.json",
-      "side": true,
-      "desc": "Keys, firewalls, patching and least privilege.",
-      "why": "Basics applied everywhere beat clever tricks applied in one place."
+      "why": "Keys, firewalls and least privilege, applied everywhere.",
+      "side": true
     },
     {
       "id": "privacy",
@@ -131,52 +139,78 @@
       "short": "Privacy",
       "aws": "Client VPN and DNS Firewall",
       "file": "data/privacy.json",
-      "side": true,
-      "desc": "DNS filtering, a VPN and knowing what leaves the house.",
-      "why": "Privacy at home is mostly about exposure and outbound traffic you can actually see."
+      "why": "One door in, and a view of what goes out.",
+      "side": true
     },
     {
-      "id": "maintainability",
-      "title": "Maintainability",
+      "id": "upkeep",
+      "title": "Upkeep",
       "short": "Upkeep",
-      "aws": "Systems Manager and Backup",
-      "file": "data/maintainability.json",
-      "side": true,
-      "desc": "Notes, snapshots, config backups, alerts and upgrade drills.",
-      "why": "A lab nobody can maintain gets abandoned."
+      "aws": "Systems Manager",
+      "file": "data/upkeep.json",
+      "why": "Notes, config backups and patching without downtime.",
+      "side": true
     }
   ],
-  "capstone": {
-    "id": "elden-lord",
-    "kind": "capstone",
-    "title": "Elden Lord: pull the plug",
-    "requires": [
-      "rune-network",
-      "rune-compute",
-      "rune-orchestration",
-      "rune-storage",
-      "rune-automation",
-      "rune-platform",
-      "rune-edge"
-    ],
-    "done": false,
-    "hackerDone": false,
-    "aws": "A multi-AZ service that survives a zone outage",
-    "what": "Run one real app across both hosts, built from code, with data in your own S3, a GPU service on huang, and dashboards. Then switch off one host and keep serving.",
-    "why": "This is the claim the whole tree builds toward: you made a small cloud, and it keeps working when a piece of it dies.",
-    "proof": "You switch off a host on camera or on a timer, the app keeps answering, and the dashboard shows the failure and the recovery.",
-    "breakIt": "Switch off the other host the next day, then switch off the network switch or the NAS and write down what each one takes with it.",
-    "hacker": {
-      "surface": "exposed",
-      "title": "The Frenzied Flame ending",
-      "why": "An attacker has the same goal as your failure test: make something stop. Knowing your weakest part before they do is the real win.",
-      "attack": "Write a one-page plan for how you would take the lab down with no inside help, then try the safe parts.",
-      "defend": "Fix the three cheapest weaknesses and write down the rest.",
-      "proof": "A tested list of how the lab fails and what each failure costs."
+  "bosses": [
+    {
+      "id": "boss-1",
+      "kind": "boss",
+      "phase": 1,
+      "title": "Phase 1 boss: Pull the plug",
+      "after": [
+        "platform",
+        "automation"
+      ],
+      "needs": [
+        "rune-network",
+        "rune-compute",
+        "rune-storage",
+        "rune-kubernetes",
+        "rune-automation",
+        "rune-platform"
+      ],
+      "done": false,
+      "why": "A cloud's promise is that losing a zone doesn't take you down.",
+      "do": "Run the app from git, with data in S3, spread over both hosts; then power off haligtree.",
+      "proof": "A `curl` loop against `https://app.lan` shows under 60 seconds of errors, and Grafana shows the drop.",
+      "break": "Power off highlander instead and list what stops; its control plane is the gap Phase 2 closes.",
+      "aws": "Surviving an Availability Zone outage",
+      "attack": {
+        "surface": "high",
+        "why": "An attacker who stops one host runs your outage test for you.",
+        "try": "List every component that has only one copy.",
+        "fix": "Remove the cheap single points; Phase 2 removes the control plane one.",
+        "done": false
+      }
     },
-    "map": {
-      "tier": 4,
-      "lane": 1
+    {
+      "id": "boss-2",
+      "kind": "boss",
+      "phase": 2,
+      "title": "Phase 2 boss: Lose any machine",
+      "after": [
+        "region",
+        "huang"
+      ],
+      "needs": [
+        "rune-hester",
+        "rune-huang",
+        "rune-region"
+      ],
+      "done": false,
+      "why": "A real cloud survives losing any zone, not just the convenient one.",
+      "do": "Run the app and `llm.lan`, then power off each of the four machines in turn.",
+      "proof": "Losing either host leaves `kubectl`, `pvecm` and the app working; losing huang stops only `llm.lan`.",
+      "break": "Power off two machines at once and explain exactly what fails and why.",
+      "aws": "A multi-AZ region",
+      "attack": {
+        "surface": "high",
+        "why": "Knowing your cheapest outage before anyone else does is the real win.",
+        "try": "Plan the cheapest way to take the app down from inside the LAN.",
+        "fix": "Fix it, or write down why you accept it.",
+        "done": false
+      }
     }
-  }
+  ]
 }

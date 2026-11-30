@@ -1,25 +1,37 @@
 # Lands Between Lab
 
-A skill tree for building a small cloud at home: erdtree (router), highlander and haligtree (Proxmox hosts), huang (Jetson) and hester (Raspberry Pi).
+A skill tree for building a small cloud at home: erdtree (router), highlander and haligtree (Proxmox hosts), hester (Raspberry Pi 5) and huang (Jetson Orin Nano).
 
-Every skill says why it matters, how to prove you did it, and how to break it on purpose. Flip to the Frenzied Flame view to see each skill from an attacker's side.
+- **Phase 1: two hosts.** Network, Compute, Storage, Kubernetes, Automation and Platform. Boss: power off one host and keep serving.
+- **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one machine and keep serving.
+- **Side quests:** Security, Privacy and Upkeep, which earn badges.
 
-## Update progress
+Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side.
 
-Each branch lives in its own file under `data/`. To mark something done, open the file on GitHub, press the pencil icon, and change a node:
+## Mark progress
 
-- `"done": true` means you built it.
-- `"hackerDone": true` means you probed it in the Frenzied Flame view.
+Each branch is one file in `data/`. Open it on GitHub, press the pencil icon and edit a skill:
 
-Locked and available states, and every progress counter, are worked out from the `requires` lists. Commit, and the site updates in about a minute.
+- `"done": true` when you have built it.
+- `"attack": { ..., "done": true }` when you have probed it.
 
-## Add or change a node
+Runes, badges, unlocking and every counter are worked out from `needs`. Commit, and the site updates in about a minute.
 
-Copy an existing node in the branch file and change its `id`, `title`, `lane` (0 to 2) and `requires`. Ids must be unique across all branches. If a node has nothing to attack, give its `hacker` block `"surface": "none"` and say why in `why`.
+## Add a skill
+
+Copy a skill in its branch file and change `id`, `title` and `needs`. Ids must be unique across all files. Layout is automatic.
+
+Writing rules:
+
+- One sentence per field, 20 words at most.
+- `proof` is a command and what you expect to see.
+- `break` is one action and what to watch.
+- `aws` only where the match is real; otherwise leave it out.
+- `attack.surface` is `high`, `low` or `none`. A `none` skill still says why in `attack.why`.
 
 ## Run it locally
 
-The page loads its data with `fetch`, so serve the folder instead of opening the file directly:
+The page fetches its data, so serve the folder:
 
     python3 -m http.server
 
@@ -27,8 +39,8 @@ Then open http://localhost:8000.
 
 ## Links
 
-Add `#flame` to open the Frenzied Flame view, or a branch name such as `#kubernetes` or `#kubernetes-flame`.
+Add `#flame` for the Frenzied Flame view, or a branch such as `#kubernetes` or `#kubernetes-flame`.
 
 ## Keep out of this repo
 
-Real IP addresses, MAC addresses, passwords, tokens and keys. Hostnames are fine.
+Real IP and MAC addresses, passwords, tokens and keys. Hostnames are fine.

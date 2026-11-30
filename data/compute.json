@@ -1,0 +1,111 @@
+{
+  "nodes": [
+    {
+      "id": "pve-hosts",
+      "title": "Two hosts online",
+      "needs": [],
+      "done": true,
+      "why": "Every later skill runs on these two machines, and both must take updates.",
+      "do": "Install Proxmox on highlander and haligtree with the no-subscription repository.",
+      "proof": "Both web UIs load on port 8006, and `apt update` runs clean on each.",
+      "break": "Re-enable the enterprise repository and read the error.",
+      "attack": {
+        "surface": "high",
+        "why": "Whoever controls the hypervisor controls every VM on it.",
+        "try": "Check whether port 8006 is reachable from outside your LAN.",
+        "fix": "Keep 8006 LAN-only, use a strong root password and turn on two-factor login.",
+        "done": false
+      }
+    },
+    {
+      "id": "pve-template",
+      "title": "Golden template",
+      "needs": [
+        "pve-hosts"
+      ],
+      "done": false,
+      "why": "Identical machines in seconds is the difference between pets and cattle.",
+      "do": "Build one VM with cloud-init and the guest agent, clean it, and convert it to a template.",
+      "proof": "A clone boots and accepts `ssh` with your key within two minutes.",
+      "break": "Change the template and confirm that older clones are unaffected.",
+      "aws": "AMI and EC2 user data",
+      "attack": {
+        "surface": "low",
+        "why": "Anything left in the template, such as keys or shell history, is copied into every clone.",
+        "try": "Clone it and search for keys, history and saved passwords.",
+        "fix": "Clean it before converting, and inject keys through cloud-init.",
+        "done": false
+      }
+    },
+    {
+      "id": "pve-backup",
+      "title": "Snapshot and backup",
+      "needs": [
+        "pve-hosts"
+      ],
+      "done": false,
+      "why": "A snapshot is an undo on the same disk; a backup survives losing the disk.",
+      "do": "Snapshot a VM, break it and roll back; then back it up and restore it.",
+      "proof": "The rollback undoes your change, and the restored VM boots.",
+      "break": "Delete a file, then recover it once from each.",
+      "aws": "EBS snapshots and AWS Backup",
+      "attack": {
+        "surface": "low",
+        "why": "A backup holds the whole machine, secrets included.",
+        "try": "Check who can read the backup storage.",
+        "fix": "Restrict access and encrypt backups that leave the host.",
+        "done": false
+      }
+    },
+    {
+      "id": "pve-vms",
+      "title": "Four lab VMs",
+      "needs": [
+        "pve-template",
+        "net-dns"
+      ],
+      "done": false,
+      "why": "Rebuilding a VM becomes a clone, not an afternoon.",
+      "do": "Clone two VMs per host from the template, each with its own name, IP and key.",
+      "proof": "`qm list` shows two VMs per host, and `ssh <name>.lan` reaches each one.",
+      "break": "Delete one VM, recreate it and time the rebuild.",
+      "aws": "Instances launched from an AMI",
+      "attack": {
+        "surface": "low",
+        "why": "Clones share their software, so one flaw exists four times.",
+        "try": "Compare SSH host keys and `/etc/machine-id` across the clones.",
+        "fix": "Regenerate host keys and machine IDs on first boot.",
+        "done": false
+      }
+    },
+    {
+      "id": "pve-move",
+      "title": "Move a VM across hosts",
+      "needs": [
+        "pve-backup"
+      ],
+      "done": false,
+      "why": "Until the hosts are clustered in Phase 2, this is how a workload changes zone.",
+      "do": "Restore a highlander backup on haligtree.",
+      "proof": "The VM boots on haligtree and keeps its IP.",
+      "break": "Start both copies at once and watch the IP clash.",
+      "attack": {
+        "surface": "low",
+        "why": "The whole disk crosses the network and is readable on an untrusted path.",
+        "try": "Capture the transfer with `tcpdump` and check whether the contents are readable.",
+        "fix": "Move backups only over SSH or a trusted wired path.",
+        "done": false
+      }
+    },
+    {
+      "id": "rune-compute",
+      "kind": "rune",
+      "title": "Great Rune: Compute",
+      "needs": [
+        "pve-vms",
+        "pve-move"
+      ],
+      "why": "You can create, back up, restore and move machines on demand."
+    }
+  ]
+}

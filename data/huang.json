@@ -1,0 +1,93 @@
+{
+  "nodes": [
+    {
+      "id": "hu-setup",
+      "title": "Set up huang",
+      "needs": [
+        "boss-1"
+      ],
+      "done": false,
+      "why": "JetPack ties the OS to NVIDIA's drivers, so this setup shapes everything after it.",
+      "do": "Flash JetPack, set a reserved IP and a `.lan` name, and allow key-only SSH.",
+      "proof": "`tegrastats` shows GPU load rise while a CUDA sample runs.",
+      "break": "Switch power modes with `nvpmodel` and compare the sample's speed.",
+      "attack": {
+        "surface": "high",
+        "why": "A freshly flashed Jetson often keeps default accounts and open services.",
+        "try": "Scan huang from a VM and list what answers.",
+        "fix": "Close unused services and turn off password login.",
+        "done": false
+      }
+    },
+    {
+      "id": "hu-node",
+      "title": "GPU node",
+      "needs": [
+        "hu-setup",
+        "rune-kubernetes"
+      ],
+      "done": false,
+      "why": "Labels and taints keep special hardware for special jobs.",
+      "do": "Join huang as a k3s agent, labelled and tainted for GPU workloads.",
+      "proof": "Ordinary pods avoid huang, while a pod with the toleration runs there.",
+      "break": "Remove the taint and watch ordinary pods move in.",
+      "aws": "GPU node group",
+      "attack": {
+        "surface": "low",
+        "why": "GPU drivers have deep access to the host.",
+        "try": "Check which pods may mount host devices.",
+        "fix": "Allow only tolerated workloads on huang.",
+        "done": false
+      }
+    },
+    {
+      "id": "hu-gpu",
+      "title": "GPU in a pod",
+      "needs": [
+        "hu-node"
+      ],
+      "done": false,
+      "why": "Pods only see the GPU when the container runtime passes it through.",
+      "do": "Configure the NVIDIA container runtime in k3s and add an `nvidia` RuntimeClass.",
+      "proof": "A pod with `runtimeClassName: nvidia` runs a CUDA sample on huang.",
+      "break": "Run the same pod without the runtime class and read the error.",
+      "aws": "GPU instance types",
+      "attack": {
+        "surface": "low",
+        "why": "CPU and GPU share 8 GB, so one pod can starve the node.",
+        "try": "Run a pod that fills the memory and watch the node.",
+        "fix": "Set memory limits on GPU pods.",
+        "done": false
+      }
+    },
+    {
+      "id": "hu-model",
+      "title": "Model service",
+      "needs": [
+        "hu-gpu"
+      ],
+      "done": false,
+      "why": "It gives the GPU a job and ties scheduling, ingress and storage together.",
+      "do": "Serve a small model with Ollama on huang behind your ingress at `llm.lan`.",
+      "proof": "`curl https://llm.lan` from another node returns a generated answer.",
+      "break": "Load a model too big for 8 GB and note how it fails.",
+      "aws": "SageMaker endpoint",
+      "attack": {
+        "surface": "high",
+        "why": "Model servers often ship with no authentication.",
+        "try": "Call the API without credentials from another VM.",
+        "fix": "Require authentication at the ingress.",
+        "done": false
+      }
+    },
+    {
+      "id": "rune-huang",
+      "kind": "rune",
+      "title": "Great Rune: Huang",
+      "needs": [
+        "hu-model"
+      ],
+      "why": "The cluster schedules GPU work on huang and serves it like any other app."
+    }
+  ]
+}

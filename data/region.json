@@ -1,0 +1,78 @@
+{
+  "nodes": [
+    {
+      "id": "rg-quorum",
+      "title": "Cluster the hosts",
+      "needs": [
+        "he-setup"
+      ],
+      "done": false,
+      "why": "Two votes can't outvote each other; hester's third vote keeps the survivor running.",
+      "do": "Join both hosts into one Proxmox cluster, with hester as a QDevice.",
+      "proof": "`pvecm status` shows three votes and `Quorate: Yes` with either host off.",
+      "break": "Power off hester and one host together and watch quorum fail.",
+      "note": "A host with VMs can't join a cluster: back its VMs up, join, then restore them.",
+      "attack": {
+        "surface": "high",
+        "why": "Cluster members fully trust each other, so one compromised host owns both.",
+        "try": "Check what root on one host can do on the other.",
+        "fix": "Protect both hosts equally and keep cluster traffic on the LAN.",
+        "done": false
+      }
+    },
+    {
+      "id": "rg-etcd",
+      "title": "Three control planes",
+      "needs": [
+        "he-wifi",
+        "rune-kubernetes"
+      ],
+      "done": false,
+      "why": "etcd needs a majority, so surviving a host loss takes a third member off both hosts.",
+      "do": "Run k3s servers on one VM per host plus hester or huang, on a cable.",
+      "proof": "With either host powered off, `kubectl get nodes` still answers.",
+      "break": "Stop two members and watch the API refuse writes.",
+      "aws": "EKS control plane across zones",
+      "note": "etcd wants a cable and steady storage; an SD card over Wi-Fi will flap.",
+      "attack": {
+        "surface": "low",
+        "why": "More control planes mean more copies of the cluster's secrets.",
+        "try": "Check that all three servers have the same hardening.",
+        "fix": "Treat all three as equally sensitive.",
+        "done": false
+      }
+    },
+    {
+      "id": "rg-multiarch",
+      "title": "Multi-arch images",
+      "needs": [
+        "he-arm",
+        "rune-platform"
+      ],
+      "done": false,
+      "why": "A mixed cluster only works when every image runs on both architectures.",
+      "do": "Build your app for amd64 and arm64 with `docker buildx` and push it to `registry.lan`.",
+      "proof": "`docker manifest inspect` lists both, and the app runs on hester and on a VM.",
+      "break": "Push an amd64-only tag and schedule it on hester.",
+      "aws": "Graviton multi-arch builds",
+      "attack": {
+        "surface": "low",
+        "why": "Two builds double the images to scan and patch.",
+        "try": "Scan both architectures with `trivy`.",
+        "fix": "Build both from one Dockerfile in one pipeline.",
+        "done": false
+      }
+    },
+    {
+      "id": "rune-region",
+      "kind": "rune",
+      "title": "Great Rune: Region",
+      "needs": [
+        "rg-quorum",
+        "rg-etcd",
+        "rg-multiarch"
+      ],
+      "why": "Proxmox and Kubernetes both keep quorum when either host dies."
+    }
+  ]
+}

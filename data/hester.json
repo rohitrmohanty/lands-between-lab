@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "id": "he-setup",
+      "title": "Set up hester",
+      "needs": [
+        "boss-1"
+      ],
+      "done": false,
+      "why": "A Pi you can reach reliably is the base for its vote, its DNS and its node.",
+      "do": "Install Raspberry Pi OS Lite with a reserved IP, a `.lan` name and key-only SSH.",
+      "proof": "`ssh hester.lan` works from both hosts.",
+      "break": "Pull its power and time how long it takes to come back.",
+      "attack": {
+        "surface": "high",
+        "why": "A Pi with a default user or password is an easy foothold.",
+        "try": "Try a password login over SSH.",
+        "fix": "Turn off password login.",
+        "done": false
+      }
+    },
+    {
+      "id": "he-wifi",
+      "title": "Wi-Fi vs Ethernet",
+      "needs": [
+        "he-setup"
+      ],
+      "done": false,
+      "why": "Measuring a flaky link yourself shows why clusters want cables.",
+      "do": "From hester, run `ping -c 200` and `iperf3` to a VM over Wi-Fi, then over a cable.",
+      "proof": "A table of average latency, jitter (`mdev`), loss and throughput for both links.",
+      "break": "Repeat the Wi-Fi test while a video streams.",
+      "attack": {
+        "surface": "high",
+        "why": "Radio can be captured or jammed from outside your home; a cable needs physical access.",
+        "try": "Check your Wi-Fi security mode and whether protected management frames are on.",
+        "fix": "Use WPA3, or WPA2 with a long key, with protected management frames.",
+        "done": false
+      }
+    },
+    {
+      "id": "he-arm",
+      "title": "ARM worker",
+      "needs": [
+        "he-setup",
+        "rune-kubernetes"
+      ],
+      "done": false,
+      "why": "ARM nodes need multi-arch images, and meeting that on purpose teaches you to spot it.",
+      "do": "Join hester as a k3s agent and taint it so only chosen pods land there.",
+      "proof": "`kubectl get node hester -o wide` shows arm64 and Ready.",
+      "break": "Run an amd64-only image there and read the `exec format error`.",
+      "aws": "Graviton instances",
+      "attack": {
+        "surface": "low",
+        "why": "On an SD card and Wi-Fi, hester is the weakest node.",
+        "try": "Check which pods can be scheduled on hester.",
+        "fix": "Keep the taint so sensitive pods avoid it.",
+        "done": false
+      }
+    },
+    {
+      "id": "he-flaky",
+      "title": "A flaky node",
+      "needs": [
+        "he-arm",
+        "he-wifi"
+      ],
+      "done": false,
+      "why": "You see what Kubernetes does with an unreliable link instead of guessing.",
+      "do": "Run hester as a worker for a day on Wi-Fi, then for a day on a cable.",
+      "proof": "Grafana shows hester's NotReady periods for each day, side by side.",
+      "break": "Pull the cable mid-test and time how long until NotReady.",
+      "attack": {
+        "surface": "none",
+        "why": "Observation only: it adds no service and no access."
+      }
+    },
+    {
+      "id": "rune-hester",
+      "kind": "rune",
+      "title": "Great Rune: Hester",
+      "needs": [
+        "he-flaky"
+      ],
+      "why": "An ARM node is in the cluster, and you have measured what its link does."
+    }
+  ]
+}

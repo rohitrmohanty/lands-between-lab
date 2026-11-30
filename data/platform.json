@@ -2,219 +2,116 @@
   "nodes": [
     {
       "id": "pl-lb",
-      "kind": "skill",
-      "title": "Load balancer (MetalLB)",
-      "lane": 0,
-      "requires": [
-        "k8s-deploy"
+      "title": "Load balancer",
+      "needs": [
+        "k8s-app",
+        "net-ip"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "On bare metal, something has to hand out load balancer IPs.",
+      "do": "Install MetalLB with a reserved IP range outside DHCP.",
+      "proof": "A LoadBalancer Service gets an IP from your range and answers on it.",
+      "break": "Overlap the range with DHCP and watch the conflict.",
       "aws": "Elastic Load Balancing",
-      "what": "Install MetalLB so a Service of type LoadBalancer gets a real LAN address.",
-      "why": "In a cloud, asking for a load balancer just works. On bare metal something has to hand out the addresses.",
-      "proof": "A Service gets an address from a range you reserved and answers on it.",
-      "breakIt": "Overlap the range with your DHCP pool and see the conflict.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Addresses on your LAN",
-        "why": "Every load-balanced service is reachable by anyone on the LAN.",
-        "attack": "Scan the reserved range and see what answers.",
-        "defend": "Reserve the range outside DHCP and expose only what you mean to.",
-        "proof": "Only intended services answer."
+      "attack": {
+        "surface": "high",
+        "why": "Every load-balanced IP is reachable by anyone on the LAN.",
+        "try": "Scan the reserved range and list what answers.",
+        "fix": "Expose apps only through the ingress.",
+        "done": false
       }
     },
     {
       "id": "pl-secrets",
-      "kind": "skill",
-      "title": "Secrets (SOPS or Vault)",
-      "lane": 1,
-      "requires": [
-        "k8s-deploy"
+      "title": "Encrypted secrets",
+      "needs": [
+        "k8s-app"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "Plain-text secrets end up in git, logs and screenshots.",
+      "do": "Encrypt secrets in git with SOPS and age, and decrypt them in the cluster.",
+      "proof": "`git grep` finds only ciphertext, and the app still reads the secret.",
+      "break": "Remove the decryption key and watch the app fail.",
       "aws": "Secrets Manager",
-      "what": "Keep secrets encrypted in git with SOPS, or run Vault, and have an app read one at start.",
-      "why": "Secrets in plain text end up in repos, logs and screenshots. Encrypting them at rest is the basic habit.",
-      "proof": "A secret is in git only in encrypted form and the app still works.",
-      "breakIt": "Remove the decryption key and see the app fail safely.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Secret sprawl",
-        "why": "Secrets leak through git history, environment variables and logs.",
-        "attack": "Search your repo history and pod environments for secrets.",
-        "defend": "Rotate anything you find and encrypt the rest.",
-        "proof": "A history search finds nothing sensitive."
+      "attack": {
+        "surface": "high",
+        "why": "Many breaches start with a secret left in git history.",
+        "try": "Plant a fake key in a test repo and find it with `gitleaks`.",
+        "fix": "Run gitleaks before every commit and rotate anything it finds.",
+        "done": false
       }
     },
     {
       "id": "pl-metrics",
-      "kind": "skill",
-      "title": "Metrics (Prometheus and Grafana)",
-      "lane": 2,
-      "requires": [
+      "title": "Metrics and alerts",
+      "needs": [
         "k8s-workers"
       ],
       "done": false,
-      "hackerDone": false,
-      "aws": "CloudWatch metrics",
-      "what": "Install Prometheus and Grafana and build one dashboard of node CPU, memory and pod restarts.",
-      "why": "You cannot run a cluster you cannot see. Metrics turn the failure test into numbers.",
-      "proof": "A dashboard shows both hosts' nodes and reacts when you load one.",
-      "breakIt": "Stress one node and watch the graph.",
-      "hacker": {
-        "surface": "reduced",
-        "title": "Dashboards leak",
-        "why": "Dashboards reveal your layout, and many ship with default logins.",
-        "attack": "Try the default login on Grafana.",
-        "defend": "Change the password and keep it LAN-only.",
-        "proof": "The default login fails."
+      "why": "You can't run what you can't see, and metrics turn failure tests into numbers.",
+      "do": "Install Prometheus and Grafana, and alert when a node goes NotReady.",
+      "proof": "Stopping a worker triggers your alert within two minutes.",
+      "break": "Fill a disk and see whether you hear about it.",
+      "aws": "CloudWatch",
+      "attack": {
+        "surface": "low",
+        "why": "Dashboards reveal your layout and often keep default logins.",
+        "try": "Try `admin` / `admin` on Grafana.",
+        "fix": "Change it and keep Grafana behind the ingress.",
+        "done": false
       }
     },
     {
       "id": "pl-ingress",
-      "kind": "skill",
       "title": "Ingress and TLS",
-      "lane": 0,
-      "requires": [
-        "pl-lb"
+      "needs": [
+        "pl-lb",
+        "net-dns"
       ],
       "done": false,
-      "hackerDone": false,
-      "aws": "An Application Load Balancer with certificates",
-      "what": "Install an ingress controller and serve two apps on different names over HTTPS with a certificate.",
-      "why": "One address, many apps, by hostname. TLS keeps the traffic private and the browser happy.",
-      "proof": "Two names reach two apps over HTTPS without a warning.",
-      "breakIt": "Let a test certificate expire and see what clients do.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "The front door",
-        "why": "The ingress sees all web traffic, and a mistake here exposes internal apps.",
-        "attack": "Request internal names the ingress should not serve.",
-        "defend": "Define only the routes you mean to publish and use real TLS.",
-        "proof": "Unknown hostnames get nothing."
-      }
-    },
-    {
-      "id": "pl-leak",
-      "kind": "skill",
-      "hackerOnly": true,
-      "title": "Find the leaked secret",
-      "lane": 1,
-      "requires": [
-        "pl-secrets"
-      ],
-      "hackerDone": false,
-      "hacker": {
-        "surface": "exposed",
-        "title": "Find the leaked secret",
-        "why": "Most real breaches begin with a secret left somewhere easy: a repo, an env var, a log.",
-        "attack": "Plant a fake key in a test repo, then find it with a secret scanner such as gitleaks.",
-        "defend": "Add the scanner as a pre-commit check and rotate any real key it finds.",
-        "proof": "A scan of every repo finds no live secret."
-      }
-    },
-    {
-      "id": "pl-logs",
-      "kind": "skill",
-      "title": "Logs (Loki)",
-      "lane": 2,
-      "requires": [
-        "pl-metrics"
-      ],
-      "optional": true,
-      "done": false,
-      "hackerDone": false,
-      "aws": "CloudWatch Logs",
-      "what": "Collect pod logs with Loki and search them in Grafana.",
-      "why": "Metrics tell you something is wrong. Logs tell you why.",
-      "proof": "You find a specific error from a pod by search.",
-      "breakIt": "Cause an error on purpose and find it in under a minute.",
-      "hacker": {
-        "surface": "reduced",
-        "title": "Logs hold secrets",
-        "why": "Logs often capture tokens and personal data by accident.",
-        "attack": "Search the logs for passwords and tokens.",
-        "defend": "Stop logging them and restrict who can read logs.",
-        "proof": "A search finds no secrets."
-      }
-    },
-    {
-      "id": "pl-dns",
-      "kind": "skill",
-      "title": "Service DNS",
-      "lane": 0,
-      "requires": [
-        "pl-ingress",
-        "names"
-      ],
-      "done": false,
-      "hackerDone": false,
-      "aws": "Route 53",
-      "what": "Give each app a name such as app.lab through your DNS, pointing at the load balancer address.",
-      "why": "Typing addresses is fine for a day. Names are how services find each other and how you will actually use them.",
-      "proof": "app.lab resolves from every machine and reaches the right app.",
-      "breakIt": "Point the name at the wrong address and see what the browser shows.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Names are a map",
-        "why": "Internal names tell an attacker which services exist.",
-        "attack": "Query your resolver for your app names from outside the lab network.",
-        "defend": "Answer internal names only to the LAN.",
-        "proof": "The names do not resolve from outside."
+      "why": "One IP serves many apps by name, and TLS keeps the traffic private.",
+      "do": "Install an ingress controller and cert-manager with a private CA, and point app names at it.",
+      "proof": "`curl https://app.lan` succeeds once your CA is trusted.",
+      "break": "Let a certificate expire and see what clients do.",
+      "aws": "Application Load Balancer and ACM",
+      "attack": {
+        "surface": "high",
+        "why": "The ingress sees all web traffic and can expose internal apps by mistake.",
+        "try": "Request hostnames that should not route anywhere.",
+        "fix": "Define only the routes you mean and return 404 by default.",
+        "done": false
       }
     },
     {
       "id": "pl-registry",
-      "kind": "skill",
       "title": "Image registry",
-      "lane": 1,
-      "requires": [
-        "pl-ingress",
-        "st-s3"
+      "needs": [
+        "pl-ingress"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "Your own images need a home that doesn't depend on the internet.",
+      "do": "Run a registry such as Zot and push your app image to it.",
+      "proof": "A pod runs an image pulled from `registry.lan`.",
+      "break": "Stop the registry and see which pods cannot start.",
       "aws": "ECR",
-      "what": "Run a small registry (Zot or Harbor) and push your own image to it, then run it in the cluster.",
-      "why": "Pulling every image from the internet is slow and unpinned. A local registry is where your own builds live.",
-      "proof": "A pod runs an image pulled from your registry.",
-      "breakIt": "Take the registry down and see which pods cannot start.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Poisoned images",
-        "why": "Whoever can push to the registry controls what runs in the cluster.",
-        "attack": "Check whether pushes need a login.",
-        "defend": "Require authentication and scan the images.",
-        "proof": "An anonymous push is refused."
+      "attack": {
+        "surface": "high",
+        "why": "Whoever can push images controls what runs.",
+        "try": "Push an image without logging in.",
+        "fix": "Require authentication for pushes.",
+        "done": false
       }
     },
     {
       "id": "rune-platform",
       "kind": "rune",
       "title": "Great Rune: Platform",
-      "lane": 1,
-      "requires": [
-        "pl-dns",
-        "pl-registry",
-        "pl-metrics"
+      "needs": [
+        "pl-secrets",
+        "pl-metrics",
+        "pl-registry"
       ],
-      "done": false,
-      "hackerDone": false,
-      "aws": "ELB, Route 53, ECR and CloudWatch together",
-      "what": "Apps get an address, a name, a certificate and an image from your own registry, and you can watch them.",
-      "why": "This is the layer that makes the cluster feel like a service instead of a pile of machines.",
-      "proof": "A new app goes from image to https://name.lab with a dashboard, using only your own parts.",
-      "breakIt": "Deploy a second app and time how long the whole path takes.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Rune of the Frenzied Flame: the platform",
-        "why": "You can name every service your platform publishes and who can reach each one.",
-        "attack": "List every name, port and login your platform exposes.",
-        "defend": "Close or protect each one.",
-        "proof": "Each entry has an owner and a reason."
-      }
+      "why": "Apps get a name, TLS, secrets, an image source and monitoring."
     }
   ]
 }

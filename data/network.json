@@ -1,0 +1,132 @@
+{
+  "nodes": [
+    {
+      "id": "net-map",
+      "title": "Map the network",
+      "needs": [],
+      "done": false,
+      "why": "You can't debug a network you haven't written down.",
+      "do": "List every device on erdtree: name, MAC address, reserved IP and role.",
+      "proof": "Your table matches the router's client list, with no unknown devices.",
+      "break": "Unplug one device and spot it missing from the client list.",
+      "aws": "VPC CIDR plan",
+      "attack": {
+        "surface": "low",
+        "why": "This table is what an attacker works to build, so keep it out of the repo.",
+        "try": "Find every live host with `nmap -sn` and compare it with your table.",
+        "fix": "Investigate any device you can't name.",
+        "done": false
+      }
+    },
+    {
+      "id": "net-ip",
+      "title": "Fixed addresses",
+      "needs": [
+        "net-map"
+      ],
+      "done": false,
+      "why": "Clusters find nodes by IP, so a changed lease silently drops a node.",
+      "do": "Reserve an IP for each host and VM outside the router's DHCP pool.",
+      "proof": "After a router reboot, `ip -4 a` on every machine matches your table.",
+      "break": "Change one reservation and find what still points at the old IP.",
+      "aws": "Fixed private IP",
+      "attack": {
+        "surface": "low",
+        "why": "Predictable IPs only help an attacker who is already on your LAN.",
+        "try": "From the address pattern, guess where the Proxmox web UI lives.",
+        "fix": "Control who can join the LAN: a strong Wi-Fi key and no spare open ports.",
+        "done": false
+      }
+    },
+    {
+      "id": "net-dns",
+      "title": "Names, not numbers",
+      "needs": [
+        "net-ip"
+      ],
+      "done": false,
+      "why": "Configs that use names survive re-addressing, and Kubernetes depends on DNS.",
+      "do": "Give every machine a `.lan` name in erdtree's DNS or in `/etc/hosts`.",
+      "proof": "`ping haligtree.lan` works from every host and VM.",
+      "break": "Delete one entry and note which tool fails first.",
+      "aws": "Route 53 private hosted zone",
+      "attack": {
+        "surface": "high",
+        "why": "A resolver confirms which names exist, and a forged answer redirects traffic.",
+        "try": "Query your resolver for guessed names such as `nas.lan` and `backup.lan`.",
+        "fix": "Answer DNS on the LAN side only.",
+        "done": false
+      }
+    },
+    {
+      "id": "net-path",
+      "title": "Trace a packet",
+      "needs": [
+        "net-ip",
+        "pve-hosts"
+      ],
+      "done": false,
+      "why": "Once a bridge is a virtual switch in your head, VLANs, firewalls and pod networks follow.",
+      "do": "Follow one VM's traffic: virtual NIC, tap device, vmbr0, physical NIC, erdtree.",
+      "proof": "`bridge link` on the host lists the VM's tap device on vmbr0.",
+      "break": "Attach a VM to a bridge with no physical port and test what it reaches.",
+      "aws": "Subnet and network interface",
+      "attack": {
+        "surface": "high",
+        "why": "VMs on one bridge share a segment, so a compromised VM can sniff or spoof its neighbours.",
+        "try": "From one VM, run `tcpdump` and look for another VM's traffic.",
+        "fix": "Turn on the Proxmox firewall's MAC and IP filter.",
+        "done": false
+      }
+    },
+    {
+      "id": "net-zones",
+      "title": "Same host vs cross host",
+      "needs": [
+        "net-path",
+        "net-dns"
+      ],
+      "done": false,
+      "why": "It turns availability zone into numbers: same-host traffic never touches erdtree.",
+      "do": "Measure `ping` and `iperf3` between two VMs on one host, then across hosts.",
+      "proof": "A table of average latency, maximum latency and throughput for both paths.",
+      "break": "Repeat while a video streams on the network.",
+      "aws": "Cross-AZ latency",
+      "attack": {
+        "surface": "none",
+        "why": "A read-only measurement: it sends ordinary packets and opens nothing new."
+      }
+    },
+    {
+      "id": "net-vlan",
+      "title": "Isolated lab network",
+      "needs": [
+        "net-zones"
+      ],
+      "done": false,
+      "optional": true,
+      "why": "Segmentation is what a VPC is: a separate network with controlled doors.",
+      "do": "Put the lab on its own VLAN or behind an OPNsense VM.",
+      "proof": "A lab VM cannot ping your laptop, and only the routes you allowed work.",
+      "break": "Add one allow rule at a time and test what each one opens.",
+      "aws": "VPC with private subnets",
+      "note": "Needs a VLAN-capable switch or a router VM.",
+      "attack": {
+        "surface": "high",
+        "why": "Every allow rule is a door, and misconfigured rules are how segmentation fails.",
+        "try": "From the lab, scan the home LAN and list every open path.",
+        "fix": "Deny by default and add narrow allows.",
+        "done": false
+      }
+    },
+    {
+      "id": "rune-network",
+      "kind": "rune",
+      "title": "Great Rune: Network",
+      "needs": [
+        "net-zones"
+      ],
+      "why": "You know how every machine reaches every other, with measurements to prove it."
+    }
+  ]
+}

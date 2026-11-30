@@ -1,196 +1,116 @@
 {
   "nodes": [
     {
-      "id": "st-nas-map",
-      "kind": "skill",
+      "id": "st-nas",
       "title": "Know your NAS",
-      "lane": 1,
-      "requires": [
-        "fixed-addresses"
+      "needs": [
+        "net-dns"
       ],
       "done": false,
-      "hackerDone": false,
-      "aws": "The storage fleet",
-      "what": "Note the NAS make and model, its address, which protocols it speaks (SMB, NFS, S3), and how much space is free.",
-      "why": "Every storage decision depends on what the NAS can offer. Many NAS boxes serve files but need an add-on for S3.",
-      "proof": "A short note listing protocols, address and free space.",
-      "breakIt": "Reboot the NAS and note which of your services notice.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "The shared box",
-        "why": "A NAS often holds everything and runs old software with default shares left open.",
-        "attack": "List the shares and see which are open to guests.",
-        "defend": "Disable guest access and update the NAS software.",
-        "proof": "Every share asks for a login."
+      "why": "Every storage choice depends on what the NAS can serve.",
+      "do": "Note the NAS model, IP, free space and protocols: SMB, NFS or S3.",
+      "proof": "From a VM, `nc -zv nas.lan <port>` succeeds for each protocol in your note.",
+      "break": "Reboot the NAS and note which services notice.",
+      "attack": {
+        "surface": "high",
+        "why": "NAS boxes often run old firmware with guest shares left open.",
+        "try": "List the shares and try each one without logging in.",
+        "fix": "Disable guest access and update the firmware.",
+        "done": false
       }
     },
     {
       "id": "st-s3",
-      "kind": "skill",
       "title": "S3 on the NAS",
-      "lane": 0,
-      "requires": [
-        "st-nas-map"
+      "needs": [
+        "st-nas"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "S3 is an API, not a disk: apps store objects without mounting anything.",
+      "do": "Turn on the NAS's S3 service, or run Garage or MinIO, then create a bucket and a key.",
+      "proof": "`aws s3 cp` with `--endpoint-url` uploads a file, and `aws s3 ls` lists it.",
+      "break": "Upload with a read-only key and read the error.",
       "aws": "S3",
-      "what": "Turn on the NAS's S3 layer, or run MinIO or Garage on it. Make a bucket and a key, and use the aws CLI with --endpoint-url.",
-      "why": "S3 is an API, not a disk. Using it through the CLI shows how apps store objects without any mounted drive.",
-      "proof": "aws s3 cp to your bucket works and the file appears.",
-      "breakIt": "Use a wrong key and read the error, then use a key that can only read.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Keys and buckets",
-        "why": "A bucket is protected only by its policy and keys. Public buckets and leaked keys are among the most common cloud leaks.",
-        "attack": "Try listing the bucket without credentials.",
-        "defend": "Keep buckets private and give each app its own limited key.",
-        "proof": "An anonymous request is refused."
+      "attack": {
+        "surface": "high",
+        "why": "A bucket is protected only by its policy and its keys.",
+        "try": "List the bucket with no credentials.",
+        "fix": "Keep buckets private and give each app its own limited key.",
+        "done": false
       }
     },
     {
       "id": "st-nfs",
-      "kind": "skill",
-      "title": "Shares for VMs and pods",
-      "lane": 2,
-      "requires": [
-        "st-nas-map"
+      "title": "NFS share",
+      "needs": [
+        "st-nas"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "A block disk belongs to one machine; a share serves many.",
+      "do": "Export an NFS share from the NAS and mount it on two VMs.",
+      "proof": "A file written on one VM appears on the other.",
+      "break": "Disconnect the NAS while the share is mounted and see what hangs.",
       "aws": "EFS",
-      "what": "Export an NFS share from the NAS and mount it on a VM.",
-      "why": "Block storage belongs to one machine. A share can be used by several, which is what backups and some pods need.",
-      "proof": "A file written on one VM is visible from another.",
-      "breakIt": "Disconnect the NAS while a VM has the share mounted and see what hangs.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Trust by address",
-        "why": "NFS usually trusts clients by IP address, so anything that can claim an allowed address can read the share.",
-        "attack": "Check which addresses the export allows and whether root is squashed.",
-        "defend": "Allow only specific hosts and map root to nobody.",
-        "proof": "Only the intended hosts can mount it."
-      }
-    },
-    {
-      "id": "st-app-s3",
-      "kind": "skill",
-      "title": "An app that uses S3",
-      "lane": 0,
-      "requires": [
-        "st-s3",
-        "k8s-deploy"
-      ],
-      "done": false,
-      "hackerDone": false,
-      "aws": "An application using S3",
-      "what": "Run a pod that writes to your bucket with a key held in a Kubernetes Secret.",
-      "why": "This is how real apps use storage: an endpoint, a bucket and a limited key, not a mounted disk.",
-      "proof": "Data written by the pod is still in the bucket after you delete and recreate the pod.",
-      "breakIt": "Remove the Secret and see how the app fails.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Credentials in the cluster",
-        "why": "A key stored as a Secret is only base64, so anyone who can read Secrets can use it.",
-        "attack": "Read the Secret from the cluster and use the key from outside.",
-        "defend": "Limit who can read Secrets and give the key the least access.",
-        "proof": "The key can do only what the app needs."
+      "attack": {
+        "surface": "high",
+        "why": "NFS trusts clients by IP, so any machine with an allowed IP can read it.",
+        "try": "Check the allowed IPs and whether root is squashed.",
+        "fix": "Allow only lab IPs and map root to nobody.",
+        "done": false
       }
     },
     {
       "id": "st-pv",
-      "kind": "skill",
       "title": "Persistent volumes",
-      "lane": 1,
-      "requires": [
+      "needs": [
         "st-nfs",
-        "k8s-deploy"
+        "k8s-app"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "Pods are disposable; their data must not be.",
+      "do": "Install an NFS provisioner and give a pod a PersistentVolumeClaim.",
+      "proof": "A file survives deleting the pod, even when the new pod runs on the other host.",
+      "break": "Delete the claim and see what happens to the data.",
       "aws": "EBS volumes for pods",
-      "what": "Create a PersistentVolumeClaim backed by the NFS share and run a pod that keeps its data across restarts.",
-      "why": "Pods are disposable. Anything that must survive needs a volume that outlives them.",
-      "proof": "A pod writes a file, is deleted, and the new pod reads it.",
-      "breakIt": "Move the pod to the other host and check that the data follows.",
-      "hacker": {
-        "surface": "reduced",
-        "title": "Shared data",
-        "why": "A volume on a shared export may be readable by other pods or hosts.",
-        "attack": "Mount the same share from another pod and see what you can read.",
-        "defend": "Use one path per app and restrict access.",
-        "proof": "A pod cannot read another app's folder."
+      "attack": {
+        "surface": "low",
+        "why": "Volumes on one export may be readable by other pods.",
+        "try": "Mount the export from another pod and look around.",
+        "fix": "Give each app its own directory with restricted permissions.",
+        "done": false
       }
     },
     {
-      "id": "st-vm-backup",
-      "kind": "skill",
-      "title": "Back up and restore a VM",
-      "lane": 2,
-      "requires": [
+      "id": "st-offsite",
+      "title": "Backups to the NAS",
+      "needs": [
         "st-nfs",
-        "pve-snapshots"
+        "pve-backup"
       ],
       "done": false,
-      "hackerDone": false,
+      "why": "A backup on the same disk dies with the disk.",
+      "do": "Schedule Proxmox backups to the NAS and restore one.",
+      "proof": "A VM restored from the NAS boots on the other host.",
+      "break": "Delete a VM and restore it from last night's backup.",
       "aws": "AWS Backup",
-      "what": "Point Proxmox backups at the NAS share, run a scheduled job, and do a real restore.",
-      "why": "A backup you have never restored is a guess. The restore test is the part that counts.",
-      "proof": "A VM restored from the NAS backup boots and works.",
-      "breakIt": "Delete a VM and restore it from last night's backup.",
-      "hacker": {
-        "surface": "reduced",
-        "title": "The backup target",
-        "why": "The NAS now holds copies of everything, so compromising it compromises all of it.",
-        "attack": "Check who can write to the backup share and whether old backups can be deleted.",
-        "defend": "Use a write-only account for backups where possible and keep an offline copy.",
-        "proof": "A compromised VM cannot delete its own backups."
-      }
-    },
-    {
-      "id": "st-public-bucket",
-      "kind": "skill",
-      "hackerOnly": true,
-      "title": "The open bucket",
-      "lane": 0,
-      "requires": [
-        "st-app-s3"
-      ],
-      "hackerDone": false,
-      "hacker": {
-        "surface": "exposed",
-        "title": "The open bucket",
-        "why": "Open buckets leak data quietly, because nothing breaks when a bucket is public.",
-        "attack": "Make a test bucket public on purpose, fetch an object from outside the lab, and see how little it takes.",
-        "defend": "Return it to private and add a rule or check that alerts on public access.",
-        "proof": "A private bucket refuses the same request."
+      "attack": {
+        "surface": "low",
+        "why": "The NAS now holds every machine, which makes it the richest target.",
+        "try": "Check whether a VM could delete its own backups.",
+        "fix": "Use a write-only path or keep an offline copy.",
+        "done": false
       }
     },
     {
       "id": "rune-storage",
       "kind": "rune",
       "title": "Great Rune: Storage",
-      "lane": 1,
-      "requires": [
-        "st-vm-backup",
+      "needs": [
+        "st-s3",
         "st-pv",
-        "st-app-s3"
+        "st-offsite"
       ],
-      "done": false,
-      "hackerDone": false,
-      "aws": "S3, EBS and EFS you can explain",
-      "what": "You can store objects, shared files and pod data, and you have restored from a backup.",
-      "why": "Stateful things make a platform useful and make failures painful. This rune means your data has a plan.",
-      "proof": "Data survives a pod, a VM and a restore.",
-      "breakIt": "Lose a pod, a VM and a share in turn and recover each.",
-      "hacker": {
-        "surface": "exposed",
-        "title": "Rune of the Frenzied Flame: the data",
-        "why": "You know where your data lives and who can read each copy.",
-        "attack": "List every copy of your data and who can read it.",
-        "defend": "Reduce the list or lock each entry down.",
-        "proof": "No copy has unknown readers."
-      }
+      "why": "Objects, pod data and VM backups each have a home that survives a failure."
     }
   ]
 }
