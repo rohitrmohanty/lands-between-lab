@@ -67,7 +67,7 @@
       "done": false,
       "why": "Rebuilding a VM becomes a clone, not an afternoon.",
       "do": "Clone two VMs per host from the template, each with its own name, IP and key.",
-      "proof": "`qm list` shows two VMs per host, and `ssh <name>.lan` reaches each one.",
+      "proof": "`qm list` shows two VMs per host, and `ssh <name>.home.arpa` reaches each one.",
       "break": "Delete one VM, recreate it and time the rebuild.",
       "aws": "Instances launched from an AMI",
       "attack": {

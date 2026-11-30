@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Lands Between Lab",
-    "subtitle": "Build a small cloud at home: erdtree, highlander, haligtree, hester and huang.",
+    "subtitle": "Build a small cloud at home: erdtree, highlander, haligtree, hester, huang and the NAS.",
     "howToEdit": "Each branch is one file in data/. Set \"done\": true when you build a skill, and \"attack\": {\"done\": true} when you probe it. Runes, badges and unlocking are worked out for you."
   },
   "phases": [
@@ -94,7 +94,7 @@
       "short": "Hester",
       "aws": "Graviton",
       "file": "data/hester.json",
-      "why": "An ARM node and a Wi-Fi experiment, outside the two hosts.",
+      "why": "An ARM node and a Wi-Fi experiment, finished before hester holds quorum and DNS.",
       "phase": 2,
       "after": [
         "boss-1"
@@ -106,7 +106,7 @@
       "short": "Huang",
       "aws": "GPU instances",
       "file": "data/huang.json",
-      "why": "The lab's only GPU, scheduled like any other resource.",
+      "why": "The lab's only GPU, kept for the pods that ask for it.",
       "phase": 2,
       "after": [
         "boss-1"
@@ -173,7 +173,7 @@
       "done": false,
       "why": "A cloud's promise is that losing a zone doesn't take you down.",
       "do": "Run the app from git, with data in S3, spread over both hosts; then power off haligtree.",
-      "proof": "A `curl` loop against `https://app.lan` shows under 60 seconds of errors, and Grafana shows the drop.",
+      "proof": "A `curl` loop against `https://app.home.arpa` shows under 60 seconds of errors, and Grafana shows the drop.",
       "break": "Power off highlander instead and list what stops; its control plane is the gap Phase 2 closes.",
       "aws": "Surviving an Availability Zone outage",
       "attack": {
@@ -200,8 +200,8 @@
       ],
       "done": false,
       "why": "A real cloud survives losing any zone, not just the convenient one.",
-      "do": "Run the app and `llm.lan`, then power off each of the four machines in turn.",
-      "proof": "Losing either host leaves `kubectl`, `pvecm` and the app working; losing huang stops only `llm.lan`.",
+      "do": "Run the app and `llm.home.arpa`, then power off each of the four machines in turn.",
+      "proof": "Losing either host leaves `kubectl`, `pvecm` and the app working; losing huang stops only `llm.home.arpa`.",
       "break": "Power off two machines at once and explain exactly what fails and why.",
       "aws": "A multi-AZ region",
       "attack": {

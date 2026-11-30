@@ -8,8 +8,8 @@
       ],
       "done": false,
       "why": "A Pi you can reach reliably is the base for its vote, its DNS and its node.",
-      "do": "Install Raspberry Pi OS Lite with a reserved IP, a `.lan` name and key-only SSH.",
-      "proof": "`ssh hester.lan` works from both hosts.",
+      "do": "Install Raspberry Pi OS Lite with a reserved IP, a `home.arpa` name and key-only SSH.",
+      "proof": "`ssh hester.home.arpa` works from both hosts.",
       "break": "Pull its power and time how long it takes to come back.",
       "attack": {
         "surface": "high",
@@ -74,6 +74,25 @@
       "attack": {
         "surface": "none",
         "why": "Observation only: it adds no service and no access."
+      },
+      "note": "Finish this before hester holds quorum or DNS, or a Wi-Fi day takes them down too."
+    },
+    {
+      "id": "he-ssd",
+      "title": "Boot from SSD",
+      "needs": [
+        "he-setup"
+      ],
+      "done": false,
+      "optional": true,
+      "why": "SD cards wear out under etcd and log writes; a high-endurance card and fewer writes go far.",
+      "do": "Clone the SD card to an NVMe or USB SSD and set the bootloader to boot from it.",
+      "proof": "`lsblk` shows `/` on the SSD, and hester boots with the SD card removed.",
+      "break": "Run `fio` random writes on the SD card and on the SSD, and compare.",
+      "note": "Stretch, since an SSD costs money. Meanwhile use a high-endurance card and keep logs in RAM.",
+      "attack": {
+        "surface": "none",
+        "why": "Moving the disk changes no service and no access."
       }
     },
     {

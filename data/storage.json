@@ -9,7 +9,7 @@
       "done": false,
       "why": "Every storage choice depends on what the NAS can serve.",
       "do": "Note the NAS model, IP, free space and protocols: SMB, NFS or S3.",
-      "proof": "From a VM, `nc -zv nas.lan <port>` succeeds for each protocol in your note.",
+      "proof": "From a VM, `nc -zv nas.home.arpa <port>` succeeds for each protocol in your note.",
       "break": "Reboot the NAS and note which services notice.",
       "attack": {
         "surface": "high",
@@ -81,7 +81,7 @@
       }
     },
     {
-      "id": "st-offsite",
+      "id": "st-backup",
       "title": "Backups to the NAS",
       "needs": [
         "st-nfs",
@@ -102,15 +102,57 @@
       }
     },
     {
+      "id": "st-app-s3",
+      "title": "App data in S3",
+      "needs": [
+        "st-s3",
+        "k8s-app"
+      ],
+      "done": false,
+      "why": "The Phase 1 boss keeps app data in S3, so the app must actually use the bucket.",
+      "do": "Give the app its own bucket key as a Secret, and store its uploads in the bucket.",
+      "proof": "A file uploaded through the app appears in `aws s3 ls` and survives deleting every pod.",
+      "break": "Stop the S3 service and see how the app reports the error.",
+      "aws": "S3 from an application",
+      "attack": {
+        "surface": "high",
+        "why": "Anyone holding the app's key can reach every object that key allows.",
+        "try": "Use the app's key to list a different bucket.",
+        "fix": "Scope each app's key to its own bucket.",
+        "done": false
+      }
+    },
+    {
+      "id": "st-offsite",
+      "title": "Offsite copy",
+      "needs": [
+        "st-backup",
+        "st-s3"
+      ],
+      "done": false,
+      "why": "Backups on the NAS die with the NAS, in a fire, a flood or a theft.",
+      "do": "Copy the NAS backups nightly to a cloud bucket with restic or rclone, encrypted before upload.",
+      "proof": "`restic snapshots` lists last night's copy, and a VM restored from the cloud boots.",
+      "break": "Unplug the NAS and restore one VM using only the cloud copy.",
+      "aws": "S3 cross-region replication",
+      "attack": {
+        "surface": "high",
+        "why": "A cloud key stored on the NAS lets an intruder delete your last copy too.",
+        "try": "With the NAS's key, try to delete an old snapshot.",
+        "fix": "Use an append-only key or the bucket's object lock.",
+        "done": false
+      }
+    },
+    {
       "id": "rune-storage",
       "kind": "rune",
       "title": "Great Rune: Storage",
       "needs": [
-        "st-s3",
+        "st-app-s3",
         "st-pv",
         "st-offsite"
       ],
-      "why": "Objects, pod data and VM backups each have a home that survives a failure."
+      "why": "App objects, pod data and VM backups each have a home that survives a failure, even of the NAS."
     }
   ]
 }

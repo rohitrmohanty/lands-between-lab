@@ -8,11 +8,11 @@
       ],
       "done": false,
       "why": "The control plane holds all cluster state; everything else depends on it.",
-      "do": "Install a k3s server on one VM and run `kubectl` from your laptop.",
+      "do": "Install a k3s server on a highlander VM with `--cluster-init --disable servicelb --disable traefik`.",
       "proof": "`kubectl get nodes` shows one Ready node.",
       "break": "Stop k3s and note what fails and what keeps running.",
       "aws": "EKS control plane",
-      "note": "k3s is the lightest option and also runs on ARM, which Phase 2 needs.",
+      "note": "Embedded etcd makes Phase 2's extra servers a join; MetalLB and your own Traefik replace the bundled ones.",
       "attack": {
         "surface": "high",
         "why": "The API controls everything, and a kubeconfig file is as powerful as root.",
@@ -68,9 +68,9 @@
         "k8s-app"
       ],
       "done": false,
-      "why": "Each host has 16 GB, so one greedy pod can starve its neighbours.",
+      "why": "When one host dies, its pods move to the other host's two VMs, so everything must fit there.",
       "do": "Set CPU and memory requests and limits on every workload.",
-      "proof": "`kubectl describe node` shows requests below capacity on all four nodes.",
+      "proof": "Total memory requests across the cluster stay under 9 GB, which one host's two VMs can carry.",
       "break": "Exceed a memory limit and watch the pod get OOMKilled.",
       "aws": "Instance sizing",
       "attack": {
@@ -99,12 +99,34 @@
       }
     },
     {
+      "id": "k8s-failover",
+      "title": "Fast failover",
+      "needs": [
+        "k8s-spread",
+        "k8s-limits"
+      ],
+      "done": false,
+      "why": "By default Kubernetes waits five minutes before moving pods off a dead node.",
+      "do": "Set `tolerationSeconds` to 30 for `not-ready` and `unreachable`, and give each app a PodDisruptionBudget.",
+      "proof": "With haligtree powered off, its pods are running on highlander within two minutes.",
+      "break": "Drain a node while a budget allows no disruption and watch the drain wait.",
+      "aws": "Auto Scaling health check replacement",
+      "attack": {
+        "surface": "low",
+        "why": "Short timeouts let a brief network blip trigger a costly reshuffle of pods.",
+        "try": "Block one worker's traffic for 45 seconds and count the pod restarts.",
+        "fix": "Raise the timeout until short blips stop moving pods.",
+        "done": false
+      }
+    },
+    {
       "id": "rune-kubernetes",
       "kind": "rune",
       "title": "Great Rune: Orchestration",
       "needs": [
         "k8s-limits",
-        "k8s-spread"
+        "k8s-spread",
+        "k8s-failover"
       ],
       "why": "Apps run on a cluster that spans both hosts, within their resource budget."
     }

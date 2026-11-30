@@ -28,7 +28,7 @@
       ],
       "done": false,
       "why": "Host configs and cluster state are the slowest things to rebuild from memory.",
-      "do": "Back up `/etc/pve` and the k3s server data directory to the NAS on a schedule.",
+      "do": "Back up `/etc/pve` and `k3s etcd-snapshot` output to the NAS on a schedule.",
       "proof": "You restore the cluster state on a spare VM.",
       "break": "Delete a namespace and restore it.",
       "attack": {

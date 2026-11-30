@@ -1,9 +1,24 @@
 # Lands Between Lab
 
-A skill tree for building a small cloud at home: erdtree (router), highlander and haligtree (Proxmox hosts), hester (Raspberry Pi 5) and huang (Jetson Orin Nano).
+A skill tree for building a small cloud at home on six machines:
+
+| Machine | Hardware | Role |
+| --- | --- | --- |
+| erdtree | Router | DHCP, first DNS, the way out to the internet. |
+| highlander | Proxmox host, 16 GB | Two VMs, including the first k3s server. |
+| haligtree | Proxmox host, 16 GB | Two VMs; the host the Phase 1 boss powers off. |
+| hester | Raspberry Pi 5, 16 GB, SD card (SSD optional) | ARM worker, Proxmox QDevice, third k3s server, DNS filter. |
+| huang | Jetson Orin Nano, 8 GB shared CPU and GPU | GPU worker for `llm.home.arpa`. |
+| NAS | Network storage | NFS shares, S3 buckets and VM backups. |
+
+The bosses count only highlander, haligtree, hester and huang. erdtree and the NAS are single points of failure on purpose: a second router or NAS costs more than this lab is worth. Offsite backups cover the NAS.
+
+Names use `home.arpa`, the domain reserved for home networks, such as `app.home.arpa`.
+
+Size each Proxmox host so it can carry the whole cluster alone. Proxmox needs about 2 GB, so run two VMs of 5 to 6 GB each and keep total memory requests under 9 GB.
 
 - **Phase 1: two hosts.** Network, Compute, Storage, Kubernetes, Automation and Platform. Boss: power off one host and keep serving.
-- **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one machine and keep serving.
+- **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one of the four and keep serving. Finish hester's Wi-Fi experiment before it takes on quorum and DNS.
 - **Side quests:** Security, Privacy and Upkeep, which earn badges.
 
 Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side.
