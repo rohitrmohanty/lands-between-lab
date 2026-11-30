@@ -8,7 +8,7 @@
       ],
       "done": false,
       "why": "JetPack ties the OS to NVIDIA's drivers, so this setup shapes everything after it.",
-      "do": "Flash JetPack, set a reserved IP and a `.lan` name, and allow key-only SSH.",
+      "do": "Flash JetPack, set a reserved IP and a `home.arpa` name, and allow key-only SSH.",
       "proof": "`tegrastats` shows GPU load rise while a CUDA sample runs.",
       "break": "Switch power modes with `nvpmodel` and compare the sample's speed.",
       "attack": {
@@ -58,7 +58,8 @@
         "try": "Run a pod that fills the memory and watch the node.",
         "fix": "Set memory limits on GPU pods.",
         "done": false
-      }
+      },
+      "note": "There is no GPU count to schedule on; taints, labels and the RuntimeClass keep the GPU for chosen pods."
     },
     {
       "id": "hu-model",
@@ -68,8 +69,8 @@
       ],
       "done": false,
       "why": "It gives the GPU a job and ties scheduling, ingress and storage together.",
-      "do": "Serve a small model with Ollama on huang behind your ingress at `llm.lan`.",
-      "proof": "`curl https://llm.lan` from another node returns a generated answer.",
+      "do": "Serve a model of 3B or smaller with a JetPack build of Ollama at `llm.home.arpa`.",
+      "proof": "`curl https://llm.home.arpa` from another node returns a generated answer.",
       "break": "Load a model too big for 8 GB and note how it fails.",
       "aws": "SageMaker endpoint",
       "attack": {
@@ -78,7 +79,8 @@
         "try": "Call the API without credentials from another VM.",
         "fix": "Require authentication at the ingress.",
         "done": false
-      }
+      },
+      "note": "huang's 8 GB is shared by CPU and GPU, so larger models swap or fail to load."
     },
     {
       "id": "rune-huang",

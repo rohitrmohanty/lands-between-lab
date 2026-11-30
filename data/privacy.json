@@ -4,11 +4,12 @@
       "id": "pr-dns",
       "title": "DNS filtering",
       "needs": [
-        "he-setup"
+        "he-flaky",
+        "he-ssd"
       ],
       "done": false,
       "why": "DNS shows every site your devices contact, and filtering blocks trackers.",
-      "do": "Run Pi-hole or AdGuard Home on hester and hand it out through DHCP.",
+      "do": "Run Pi-hole or AdGuard Home on hester with your `home.arpa` records, handed out by DHCP.",
       "proof": "A known ad domain resolves to `0.0.0.0`, and the query log shows each device.",
       "break": "Shut hester down, watch the house lose DNS, then add a fallback.",
       "aws": "Route 53 Resolver DNS Firewall",
@@ -29,7 +30,7 @@
       "done": false,
       "why": "One well-defended door beats many weak ones.",
       "do": "Run WireGuard so you can reach the lab remotely without exposing its services.",
-      "proof": "On mobile data, `ssh highlander.lan` works through the tunnel.",
+      "proof": "On mobile data, `ssh highlander.home.arpa` works through the tunnel.",
       "break": "Remove your peer and confirm access stops.",
       "aws": "Client VPN",
       "attack": {
@@ -60,13 +61,34 @@
       }
     },
     {
+      "id": "pr-dns-backup",
+      "title": "DNS fallback",
+      "needs": [
+        "pr-dns",
+        "pve-vms"
+      ],
+      "done": false,
+      "why": "If hester is the only DNS server, losing it takes the whole house offline.",
+      "do": "Run a second Pi-hole or AdGuard Home on a VM, sync its settings, and hand out both.",
+      "proof": "With hester powered off, `dig app.home.arpa` and a public name both answer.",
+      "break": "Change a record on hester only and find which clients still see the old one.",
+      "attack": {
+        "surface": "low",
+        "why": "Two DNS servers mean two admin pages where someone could change your records.",
+        "try": "Check both admin pages for default passwords and access from outside the lab.",
+        "fix": "Use strong passwords and allow admin access only from the lab.",
+        "done": false
+      }
+    },
+    {
       "id": "badge-private",
       "kind": "badge",
       "title": "Badge: Private",
       "needs": [
         "pr-dns",
         "pr-vpn",
-        "pr-exposure"
+        "pr-exposure",
+        "pr-dns-backup"
       ],
       "why": "One door in, and you can see what goes out."
     }

@@ -46,17 +46,18 @@
       ],
       "done": false,
       "why": "Configs that use names survive re-addressing, and Kubernetes depends on DNS.",
-      "do": "Give every machine a `.lan` name in erdtree's DNS or in `/etc/hosts`.",
-      "proof": "`ping haligtree.lan` works from every host and VM.",
+      "do": "Give every machine a `home.arpa` name in erdtree's DNS or in `/etc/hosts`.",
+      "proof": "`ping haligtree.home.arpa` works from every host and VM.",
       "break": "Delete one entry and note which tool fails first.",
       "aws": "Route 53 private hosted zone",
       "attack": {
         "surface": "high",
         "why": "A resolver confirms which names exist, and a forged answer redirects traffic.",
-        "try": "Query your resolver for guessed names such as `nas.lan` and `backup.lan`.",
+        "try": "Query your resolver for guessed names such as `nas.home.arpa` and `backup.home.arpa`.",
         "fix": "Answer DNS on the LAN side only.",
         "done": false
-      }
+      },
+      "note": "`home.arpa` is reserved for home networks by RFC 8375; `.lan` is not reserved and could collide."
     },
     {
       "id": "net-path",

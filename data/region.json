@@ -4,7 +4,8 @@
       "id": "rg-quorum",
       "title": "Cluster the hosts",
       "needs": [
-        "he-setup"
+        "he-flaky",
+        "he-ssd"
       ],
       "done": false,
       "why": "Two votes can't outvote each other; hester's third vote keeps the survivor running.",
@@ -24,16 +25,17 @@
       "id": "rg-etcd",
       "title": "Three control planes",
       "needs": [
-        "he-wifi",
+        "he-flaky",
+        "he-ssd",
         "rune-kubernetes"
       ],
       "done": false,
       "why": "etcd needs a majority, so surviving a host loss takes a third member off both hosts.",
-      "do": "Run k3s servers on one VM per host plus hester or huang, on a cable.",
+      "do": "Join k3s servers on a haligtree VM and on hester, wired, to the highlander server.",
       "proof": "With either host powered off, `kubectl get nodes` still answers.",
       "break": "Stop two members and watch the API refuse writes.",
       "aws": "EKS control plane across zones",
-      "note": "etcd wants a cable and steady storage; an SD card over Wi-Fi will flap.",
+      "note": "etcd wants a cable and steady storage, which is why hester moves to an SSD first.",
       "attack": {
         "surface": "low",
         "why": "More control planes mean more copies of the cluster's secrets.",
@@ -50,8 +52,8 @@
         "rune-platform"
       ],
       "done": false,
-      "why": "A mixed cluster only works when every image runs on both architectures.",
-      "do": "Build your app for amd64 and arm64 with `docker buildx` and push it to `registry.lan`.",
+      "why": "hester and huang are arm64, so a mixed cluster needs every image for both architectures.",
+      "do": "Build your app for amd64 and arm64 with `docker buildx` and push it to `registry.home.arpa`.",
       "proof": "`docker manifest inspect` lists both, and the app runs on hester and on a VM.",
       "break": "Push an amd64-only tag and schedule it on hester.",
       "aws": "Graviton multi-arch builds",

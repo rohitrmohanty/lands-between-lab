@@ -49,7 +49,7 @@
       ],
       "done": false,
       "why": "The repo becomes the source of truth: reviewed, recorded and reversible.",
-      "do": "Install Flux or Argo CD and point it at an apps repo.",
+      "do": "Install Flux and point it at an apps repo.",
       "proof": "A merged commit changes the running app without `kubectl`.",
       "break": "Edit a Deployment by hand and watch it revert.",
       "aws": "CodePipeline",
@@ -59,7 +59,8 @@
         "try": "List who can push and whether review is required.",
         "fix": "Protect the main branch and require review.",
         "done": false
-      }
+      },
+      "note": "Flux uses about a third of Argo CD's memory, which matters on 16 GB hosts."
     },
     {
       "id": "au-ansible",

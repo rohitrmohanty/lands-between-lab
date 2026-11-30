@@ -9,7 +9,7 @@
       ],
       "done": false,
       "why": "On bare metal, something has to hand out load balancer IPs.",
-      "do": "Install MetalLB with a reserved IP range outside DHCP.",
+      "do": "Install MetalLB with a reserved IP range outside DHCP; k3s's own servicelb is already off.",
       "proof": "A LoadBalancer Service gets an IP from your range and answers on it.",
       "break": "Overlap the range with DHCP and watch the conflict.",
       "aws": "Elastic Load Balancing",
@@ -49,7 +49,7 @@
       ],
       "done": false,
       "why": "You can't run what you can't see, and metrics turn failure tests into numbers.",
-      "do": "Install Prometheus and Grafana, and alert when a node goes NotReady.",
+      "do": "Install Prometheus with 7-day retention and a 2 GB memory limit, plus Grafana, and alert on NotReady.",
       "proof": "Stopping a worker triggers your alert within two minutes.",
       "break": "Fill a disk and see whether you hear about it.",
       "aws": "CloudWatch",
@@ -59,7 +59,8 @@
         "try": "Try `admin` / `admin` on Grafana.",
         "fix": "Change it and keep Grafana behind the ingress.",
         "done": false
-      }
+      },
+      "note": "Keep Prometheus data on a local disk; Prometheus does not support NFS."
     },
     {
       "id": "pl-ingress",
@@ -70,8 +71,8 @@
       ],
       "done": false,
       "why": "One IP serves many apps by name, and TLS keeps the traffic private.",
-      "do": "Install an ingress controller and cert-manager with a private CA, and point app names at it.",
-      "proof": "`curl https://app.lan` succeeds once your CA is trusted.",
+      "do": "Install Traefik with Helm, two replicas spread across hosts, plus cert-manager with a private CA.",
+      "proof": "`curl https://app.home.arpa` succeeds once your CA is trusted.",
       "break": "Let a certificate expire and see what clients do.",
       "aws": "Application Load Balancer and ACM",
       "attack": {
@@ -80,7 +81,8 @@
         "try": "Request hostnames that should not route anywhere.",
         "fix": "Define only the routes you mean and return 404 by default.",
         "done": false
-      }
+      },
+      "note": "k3s's bundled Traefik runs one copy; if it sits on the lost host, every app goes dark."
     },
     {
       "id": "pl-registry",
@@ -90,8 +92,8 @@
       ],
       "done": false,
       "why": "Your own images need a home that doesn't depend on the internet.",
-      "do": "Run a registry such as Zot and push your app image to it.",
-      "proof": "A pod runs an image pulled from `registry.lan`.",
+      "do": "Run Zot, push your app image, and add your CA to `registries.yaml` on every node.",
+      "proof": "A pod on each host runs an image pulled from `registry.home.arpa`.",
       "break": "Stop the registry and see which pods cannot start.",
       "aws": "ECR",
       "attack": {
