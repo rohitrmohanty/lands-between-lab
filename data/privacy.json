@@ -4,8 +4,7 @@
       "id": "pr-dns",
       "title": "DNS filtering",
       "needs": [
-        "he-flaky",
-        "he-ssd"
+        "he-flaky"
       ],
       "done": false,
       "why": "DNS shows every site your devices contact, and filtering blocks trackers.",

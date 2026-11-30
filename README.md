@@ -7,7 +7,7 @@ A skill tree for building a small cloud at home on six machines:
 | erdtree | Router | DHCP, first DNS, the way out to the internet. |
 | highlander | Proxmox host, 16 GB | Two VMs, including the first k3s server. |
 | haligtree | Proxmox host, 16 GB | Two VMs; the host the Phase 1 boss powers off. |
-| hester | Raspberry Pi 5, 16 GB, booting from SSD | ARM worker, Proxmox QDevice, third k3s server, DNS filter. |
+| hester | Raspberry Pi 5, 16 GB, SD card (SSD optional) | ARM worker, Proxmox QDevice, third k3s server, DNS filter. |
 | huang | Jetson Orin Nano, 8 GB shared CPU and GPU | GPU worker for `llm.home.arpa`. |
 | NAS | Network storage | NFS shares, S3 buckets and VM backups. |
 
@@ -18,7 +18,7 @@ Names use `home.arpa`, the domain reserved for home networks, such as `app.home.
 Size each Proxmox host so it can carry the whole cluster alone. Proxmox needs about 2 GB, so run two VMs of 5 to 6 GB each and keep total memory requests under 9 GB.
 
 - **Phase 1: two hosts.** Network, Compute, Storage, Kubernetes, Automation and Platform. Boss: power off one host and keep serving.
-- **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one of the four and keep serving. Finish hester's Wi-Fi experiment and SSD move before it takes on quorum and DNS.
+- **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one of the four and keep serving. Finish hester's Wi-Fi experiment before it takes on quorum and DNS.
 - **Side quests:** Security, Privacy and Upkeep, which earn badges.
 
 Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side.

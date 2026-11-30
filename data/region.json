@@ -4,8 +4,7 @@
       "id": "rg-quorum",
       "title": "Cluster the hosts",
       "needs": [
-        "he-flaky",
-        "he-ssd"
+        "he-flaky"
       ],
       "done": false,
       "why": "Two votes can't outvote each other; hester's third vote keeps the survivor running.",
@@ -26,7 +25,6 @@
       "title": "Three control planes",
       "needs": [
         "he-flaky",
-        "he-ssd",
         "rune-kubernetes"
       ],
       "done": false,
@@ -35,7 +33,7 @@
       "proof": "With either host powered off, `kubectl get nodes` still answers.",
       "break": "Stop two members and watch the API refuse writes.",
       "aws": "EKS control plane across zones",
-      "note": "etcd wants a cable and steady storage, which is why hester moves to an SSD first.",
+      "note": "etcd wants a cable and steady storage: on an SD card, use a high-endurance one and RAM logs.",
       "attack": {
         "surface": "low",
         "why": "More control planes mean more copies of the cluster's secrets.",
