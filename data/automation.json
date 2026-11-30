@@ -15,7 +15,7 @@
       "attack": {
         "surface": "high",
         "why": "A token in a script or repo is a key to the hypervisor.",
-        "try": "Search your repos and shell history for the token.",
+        "try": "Check privilege separation is on, and search repos and shell history; expect the token nowhere.",
         "fix": "Keep tokens out of git and rotate them.",
         "done": false
       }
@@ -36,8 +36,8 @@
       "attack": {
         "surface": "low",
         "why": "The state file lists everything you built and can contain secrets.",
-        "try": "Search the state file for passwords and tokens.",
-        "fix": "Keep state out of git or encrypt it.",
+        "try": "Search the state file for passwords and tokens; expect none, or only ciphertext.",
+        "fix": "Keep state out of git, or turn on OpenTofu's state encryption.",
         "done": false
       }
     },
@@ -55,9 +55,9 @@
       "aws": "CodePipeline",
       "attack": {
         "surface": "high",
-        "why": "Whoever can push to the repo can change the cluster.",
-        "try": "List who can push and whether review is required.",
-        "fix": "Protect the main branch and require review.",
+        "why": "Whoever can push to the repo, or steal your GitHub login, can change the cluster.",
+        "try": "Check Flux's deploy key and signature checks; expect read-only and an unsigned commit rejected.",
+        "fix": "Use two-factor login, a read-only deploy key, and signed commits that Flux verifies.",
         "done": false
       },
       "note": "Flux uses about a third of Argo CD's memory, which matters on 16 GB hosts."
@@ -78,7 +78,7 @@
       "attack": {
         "surface": "low",
         "why": "Playbooks run as root everywhere, so a tampered one hits every machine.",
-        "try": "List who can edit the playbook and which key it uses.",
+        "try": "List who can edit the playbook and which key it uses; expect only you and a dedicated key.",
         "fix": "Review changes in git and use a dedicated key.",
         "done": false
       }

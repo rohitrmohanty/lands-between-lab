@@ -16,7 +16,7 @@
       "attack": {
         "surface": "high",
         "why": "Every load-balanced IP is reachable by anyone on the LAN.",
-        "try": "Scan the reserved range and list what answers.",
+        "try": "Scan the reserved range; expect only the ingress to answer.",
         "fix": "Expose apps only through the ingress.",
         "done": false
       }
@@ -36,8 +36,8 @@
       "attack": {
         "surface": "high",
         "why": "Many breaches start with a secret left in git history.",
-        "try": "Plant a fake key in a test repo and find it with `gitleaks`.",
-        "fix": "Run gitleaks before every commit and rotate anything it finds.",
+        "try": "Run `gitleaks git` over every lab repo's full history; expect no findings.",
+        "fix": "Rotate anything it finds, and back up the age key offline, since it decrypts everything.",
         "done": false
       }
     },
@@ -55,9 +55,9 @@
       "aws": "CloudWatch",
       "attack": {
         "surface": "low",
-        "why": "Dashboards reveal your layout and often keep default logins.",
-        "try": "Try `admin` / `admin` on Grafana.",
-        "fix": "Change it and keep Grafana behind the ingress.",
+        "why": "Prometheus has no login and lists every target; Grafana charts often ship a known password.",
+        "try": "From a VM, open Prometheus's targets page and try `admin` / `prom-operator` on Grafana; expect both refused.",
+        "fix": "Change Grafana's password and keep both behind the ingress with a login.",
         "done": false
       },
       "note": "Keep Prometheus data on a local disk; Prometheus does not support NFS."
@@ -77,9 +77,9 @@
       "aws": "Application Load Balancer and ACM",
       "attack": {
         "surface": "high",
-        "why": "The ingress sees all web traffic and can expose internal apps by mistake.",
-        "try": "Request hostnames that should not route anywhere.",
-        "fix": "Define only the routes you mean and return 404 by default.",
+        "why": "The ingress sees all web traffic, and its CA can sign certificates for any site.",
+        "try": "Request an unrouted hostname and inspect your CA; expect a 404 and a `home.arpa` name constraint.",
+        "fix": "Return 404 by default, and name-constrain the CA to `home.arpa`.",
         "done": false
       },
       "note": "k3s's bundled Traefik runs one copy; if it sits on the lost host, every app goes dark."
@@ -99,7 +99,7 @@
       "attack": {
         "surface": "high",
         "why": "Whoever can push images controls what runs.",
-        "try": "Push an image without logging in.",
+        "try": "Push an image without logging in; expect it refused.",
         "fix": "Require authentication for pushes.",
         "done": false
       }

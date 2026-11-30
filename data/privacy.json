@@ -14,9 +14,9 @@
       "aws": "Route 53 Resolver DNS Firewall",
       "attack": {
         "surface": "high",
-        "why": "One resolver sees everything and is a single point of failure.",
-        "try": "Query it from outside your LAN.",
-        "fix": "Bind it to the LAN only.",
+        "why": "Devices can skip the filter with their own resolver, and the log records everyone's browsing.",
+        "try": "Query a public resolver from a laptop; expect it blocked, and no `home.arpa` lookups sent upstream.",
+        "fix": "Block outbound DNS except from the resolvers, and never forward `home.arpa` upstream.",
         "done": false
       }
     },
@@ -35,7 +35,7 @@
       "attack": {
         "surface": "high",
         "why": "The VPN port faces the internet, so its keys are everything.",
-        "try": "Scan your public IP from outside.",
+        "try": "Scan your public IP from outside; expect nothing open, since WireGuard ignores strangers.",
         "fix": "Expose only the WireGuard UDP port.",
         "done": false
       }
@@ -54,8 +54,8 @@
       "attack": {
         "surface": "high",
         "why": "Forgotten forwards and UPnP are how home labs get found.",
-        "try": "List every port forward and UPnP mapping on erdtree.",
-        "fix": "Remove every one you can't justify.",
+        "try": "List forwards, UPnP mappings and remote admin, then scan a lab host's IPv6; expect only WireGuard.",
+        "fix": "Remove what you can't justify, turn off remote admin, and block inbound IPv6 by default.",
         "done": false
       }
     },
@@ -74,7 +74,7 @@
       "attack": {
         "surface": "low",
         "why": "Two DNS servers mean two admin pages where someone could change your records.",
-        "try": "Check both admin pages for default passwords and access from outside the lab.",
+        "try": "From a lab VM, try default passwords on both admin pages; expect both refused.",
         "fix": "Use strong passwords and allow admin access only from the lab.",
         "done": false
       }

@@ -13,7 +13,7 @@
       "attack": {
         "surface": "low",
         "why": "This table is what an attacker works to build, so keep it out of the repo.",
-        "try": "Find every live host with `nmap -sn` and compare it with your table.",
+        "try": "Run `nmap -sn` across the LAN and compare it with your table; expect no unknown hosts.",
         "fix": "Investigate any device you can't name.",
         "done": false
       }
@@ -33,7 +33,7 @@
       "attack": {
         "surface": "low",
         "why": "Predictable IPs only help an attacker who is already on your LAN.",
-        "try": "From the address pattern, guess where the Proxmox web UI lives.",
+        "try": "Check erdtree for open Wi-Fi, WPS and live spare wall ports; expect none.",
         "fix": "Control who can join the LAN: a strong Wi-Fi key and no spare open ports.",
         "done": false
       }
@@ -53,8 +53,8 @@
       "attack": {
         "surface": "high",
         "why": "A resolver confirms which names exist, and a forged answer redirects traffic.",
-        "try": "Query your resolver for guessed names such as `nas.home.arpa` and `backup.home.arpa`.",
-        "fix": "Answer DNS on the LAN side only.",
+        "try": "Ask erdtree for a zone transfer and for guessed names such as `nas.home.arpa`; expect the transfer refused.",
+        "fix": "Refuse zone transfers and answer DNS on the LAN side only.",
         "done": false
       },
       "note": "`home.arpa` is reserved for home networks by RFC 8375; `.lan` is not reserved and could collide."
@@ -75,7 +75,7 @@
       "attack": {
         "surface": "high",
         "why": "VMs on one bridge share a segment, so a compromised VM can sniff or spoof its neighbours.",
-        "try": "From one VM, run `tcpdump` and look for another VM's traffic.",
+        "try": "From one VM, take a neighbour's IP; expect the bridge to drop its traffic.",
         "fix": "Turn on the Proxmox firewall's MAC and IP filter.",
         "done": false
       }
@@ -115,7 +115,7 @@
       "attack": {
         "surface": "high",
         "why": "Every allow rule is a door, and misconfigured rules are how segmentation fails.",
-        "try": "From the lab, scan the home LAN and list every open path.",
+        "try": "From the lab, scan the home LAN; expect only the paths you allowed.",
         "fix": "Deny by default and add narrow allows.",
         "done": false
       }

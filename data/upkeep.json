@@ -14,7 +14,7 @@
       "attack": {
         "surface": "low",
         "why": "Notes collect IPs and, by accident, passwords.",
-        "try": "Run `gitleaks` on the notes.",
+        "try": "Run `gitleaks` on the notes; expect no findings.",
         "fix": "Keep secrets and the real IP table out of the repo.",
         "done": false
       }
@@ -33,8 +33,8 @@
       "break": "Delete a namespace and restore it.",
       "attack": {
         "surface": "low",
-        "why": "Cluster backups contain every Kubernetes secret.",
-        "try": "Check who can read the backup files.",
+        "why": "`/etc/pve/priv` and etcd snapshots hold API token secrets and every Kubernetes secret.",
+        "try": "Check who can read the backup files; expect only root, with the files encrypted.",
         "fix": "Encrypt them and restrict access.",
         "done": false
       }
@@ -55,7 +55,7 @@
       "attack": {
         "surface": "low",
         "why": "Unpatched systems carry bugs that already have fixes.",
-        "try": "List packages with pending security updates.",
+        "try": "List pending security updates everywhere, including erdtree and NAS firmware; expect none over a month old.",
         "fix": "Patch monthly.",
         "done": false
       }

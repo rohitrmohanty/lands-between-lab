@@ -13,8 +13,8 @@
       "break": "Pull its power and time how long it takes to come back.",
       "attack": {
         "surface": "high",
-        "why": "A Pi with a default user or password is an easy foothold.",
-        "try": "Try a password login over SSH.",
+        "why": "Pi Imager can turn on password SSH, which makes the Pi an easy foothold.",
+        "try": "Try a password login over SSH; expect `Permission denied (publickey)`.",
         "fix": "Turn off password login.",
         "done": false
       }
@@ -33,8 +33,8 @@
       "attack": {
         "surface": "high",
         "why": "Radio can be captured or jammed from outside your home; a cable needs physical access.",
-        "try": "Check your Wi-Fi security mode and whether protected management frames are on.",
-        "fix": "Use WPA3, or WPA2 with a long key, with protected management frames.",
+        "try": "Check your Wi-Fi security mode; expect WPA3, or WPA2 with protected management frames required.",
+        "fix": "Use WPA3 with protected management frames, and keep quorum and DNS on a cable.",
         "done": false
       }
     },
@@ -54,7 +54,7 @@
       "attack": {
         "surface": "low",
         "why": "On an SD card and Wi-Fi, hester is the weakest node.",
-        "try": "Check which pods can be scheduled on hester.",
+        "try": "List the pods running on hester; expect only the ones you chose.",
         "fix": "Keep the taint so sensitive pods avoid it.",
         "done": false
       }

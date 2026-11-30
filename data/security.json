@@ -15,7 +15,7 @@
       "attack": {
         "surface": "high",
         "why": "SSH is the most common way into Linux, usually through weak passwords.",
-        "try": "On a throwaway VM with passwords on, try wrong guesses and read the auth log.",
+        "try": "On a throwaway VM with passwords on, try wrong guesses; expect fail2ban to ban you.",
         "fix": "Use keys only, plus fail2ban.",
         "done": false
       }
@@ -35,7 +35,7 @@
       "attack": {
         "surface": "high",
         "why": "Without rules, every VM can reach every other on any port.",
-        "try": "Scan the lab from one VM before and after the rules.",
+        "try": "Scan the lab from one VM; expect only each VM's allowed ports.",
         "fix": "Deny by default.",
         "done": false
       }
@@ -56,8 +56,47 @@
       "attack": {
         "surface": "high",
         "why": "Over-powered credentials turn a small leak into a full compromise.",
-        "try": "Find any token with admin rights it doesn't need.",
+        "try": "Review every token's rights; expect none with admin rights its job doesn't need.",
         "fix": "Trim it to its job.",
+        "done": false
+      }
+    },
+    {
+      "id": "sec-pods",
+      "title": "Pod guardrails",
+      "needs": [
+        "k8s-app"
+      ],
+      "done": false,
+      "why": "A pod that can mount the host's disk is root on that node.",
+      "do": "Label app namespaces to enforce Pod Security `restricted`, and turn off unneeded service account tokens.",
+      "proof": "`kubectl apply` of a privileged pod in an app namespace is refused.",
+      "break": "Relax one namespace to `privileged` and see what a pod can then read.",
+      "attack": {
+        "surface": "high",
+        "why": "Without guardrails, any pod can mount the host's disk and become root on the node.",
+        "try": "In a test namespace, run a pod that mounts the host's `/`; expect it refused.",
+        "fix": "Enforce `restricted` everywhere except namespaces that truly need more.",
+        "done": false
+      }
+    },
+    {
+      "id": "sec-podnet",
+      "title": "Encrypted pod traffic",
+      "needs": [
+        "k8s-workers",
+        "sec-fw"
+      ],
+      "done": false,
+      "why": "Pod traffic between hosts crosses your LAN in the clear by default.",
+      "do": "Switch flannel's backend to `wireguard-native` on every k3s server and agent.",
+      "proof": "`tcpdump` between the hosts shows UDP 51820 and no VXLAN on port 8472.",
+      "break": "Block 51820 on one node and see which pods lose their neighbours.",
+      "attack": {
+        "surface": "high",
+        "why": "VXLAN is plaintext and unauthenticated, so anyone on the LAN can read or inject pod traffic.",
+        "try": "Capture UDP 8472 between hosts; expect no traffic, only WireGuard on 51820.",
+        "fix": "Use `wireguard-native`, or allow 8472 only between node IPs.",
         "done": false
       }
     },
@@ -68,7 +107,9 @@
       "needs": [
         "sec-ssh",
         "sec-fw",
-        "sec-least"
+        "sec-least",
+        "sec-pods",
+        "sec-podnet"
       ],
       "why": "Keys, firewalls and limited credentials on every machine."
     }
