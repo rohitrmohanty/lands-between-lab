@@ -14,7 +14,7 @@
       "attack": {
         "surface": "high",
         "why": "A freshly flashed Jetson often keeps default accounts and open services.",
-        "try": "Scan huang from a VM and list what answers.",
+        "try": "Scan huang from a VM; expect only SSH and the services you chose.",
         "fix": "Close unused services and turn off password login.",
         "done": false
       }
@@ -35,8 +35,8 @@
       "attack": {
         "surface": "low",
         "why": "GPU drivers have deep access to the host.",
-        "try": "Check which pods may mount host devices.",
-        "fix": "Allow only tolerated workloads on huang.",
+        "try": "In an app namespace, run a privileged pod with huang's toleration; expect it refused.",
+        "fix": "Enforce Pod Security `baseline`, since anyone who can create pods can add the toleration.",
         "done": false
       }
     },
@@ -55,7 +55,7 @@
       "attack": {
         "surface": "low",
         "why": "CPU and GPU share 8 GB, so one pod can starve the node.",
-        "try": "Run a pod that fills the memory and watch the node.",
+        "try": "Run a pod that fills GPU memory; expect its memory limit to stop it, not the node.",
         "fix": "Set memory limits on GPU pods.",
         "done": false
       },
@@ -75,9 +75,9 @@
       "aws": "SageMaker endpoint",
       "attack": {
         "surface": "high",
-        "why": "Model servers often ship with no authentication.",
-        "try": "Call the API without credentials from another VM.",
-        "fix": "Require authentication at the ingress.",
+        "why": "Ollama has no login, and its API can also pull and delete models.",
+        "try": "From another pod, call Ollama's Service directly; expect the NetworkPolicy to block it.",
+        "fix": "Require a login at the ingress and a NetworkPolicy so only the ingress reaches Ollama.",
         "done": false
       },
       "note": "huang's 8 GB is shared by CPU and GPU, so larger models swap or fail to load."

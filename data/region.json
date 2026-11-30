@@ -15,7 +15,7 @@
       "attack": {
         "surface": "high",
         "why": "Cluster members fully trust each other, so one compromised host owns both.",
-        "try": "Check what root on one host can do on the other.",
+        "try": "Check whether root on one host can SSH into the other and hester; expect yes, so guard all three.",
         "fix": "Protect both hosts equally and keep cluster traffic on the LAN.",
         "done": false
       }
@@ -35,10 +35,10 @@
       "aws": "EKS control plane across zones",
       "note": "etcd wants a cable and steady storage: on an SD card, use a high-endurance one and RAM logs.",
       "attack": {
-        "surface": "low",
-        "why": "More control planes mean more copies of the cluster's secrets.",
-        "try": "Check that all three servers have the same hardening.",
-        "fix": "Treat all three as equally sensitive.",
+        "surface": "high",
+        "why": "Every k3s server holds all of etcd, so hester's SD card now carries every secret.",
+        "try": "Run `k3s secrets-encrypt status` on each server; expect encryption enabled on all three.",
+        "fix": "Turn on k3s secrets encryption and give hester the same hardening as the hosts.",
         "done": false
       }
     },
@@ -58,7 +58,7 @@
       "attack": {
         "surface": "low",
         "why": "Two builds double the images to scan and patch.",
-        "try": "Scan both architectures with `trivy`.",
+        "try": "Scan both architectures with `trivy`; expect every finding fixed or written down as accepted.",
         "fix": "Build both from one Dockerfile in one pipeline.",
         "done": false
       }

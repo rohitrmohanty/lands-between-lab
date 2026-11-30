@@ -179,7 +179,7 @@
       "attack": {
         "surface": "high",
         "why": "An attacker who stops one host runs your outage test for you.",
-        "try": "List every component that has only one copy.",
+        "try": "List every component that has only one copy; expect only erdtree, the NAS and highlander's control plane.",
         "fix": "Remove the cheap single points; Phase 2 removes the control plane one.",
         "done": false
       }
@@ -207,7 +207,7 @@
       "attack": {
         "surface": "high",
         "why": "Knowing your cheapest outage before anyone else does is the real win.",
-        "try": "Plan the cheapest way to take the app down from inside the LAN.",
+        "try": "Plan the cheapest way to take the app down from inside the LAN; expect only accepted single points.",
         "fix": "Fix it, or write down why you accept it.",
         "done": false
       }

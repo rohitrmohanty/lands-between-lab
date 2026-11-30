@@ -43,6 +43,8 @@ Writing rules:
 - `break` is one action and what to watch.
 - `aws` only where the match is real; otherwise leave it out.
 - `attack.surface` is `high`, `low` or `none`. A `none` skill still says why in `attack.why`.
+- `attack.try` is one action and the safe result you expect, such as "expect it refused".
+- Probe from a lab VM by default, since that is where most real breaches start.
 
 ## Run it locally
 

@@ -16,8 +16,8 @@
       "attack": {
         "surface": "high",
         "why": "The API controls everything, and a kubeconfig file is as powerful as root.",
-        "try": "Send an unauthenticated request to port 6443.",
-        "fix": "Keep 6443 LAN-only and guard every kubeconfig file.",
+        "try": "Check `k3s.yaml` permissions and find every kubeconfig copy; expect mode 600 and no stray copies.",
+        "fix": "Keep 6443 LAN-only, the kubeconfig at mode 600, and no stray copies.",
         "done": false
       }
     },
@@ -36,8 +36,8 @@
       "attack": {
         "surface": "high",
         "why": "A leaked join token lets anyone plant a rogue node.",
-        "try": "Find where the token is stored and who can read it.",
-        "fix": "Restrict the token file and rotate the token after joining.",
+        "try": "Find every copy of the join token; expect only the root-only file and Ansible Vault.",
+        "fix": "Restrict the token file, keep it in Ansible Vault, and rotate it after joining.",
         "done": false
       }
     },
@@ -56,7 +56,7 @@
       "attack": {
         "surface": "high",
         "why": "Each exposed Service is a door, easily opened to the whole LAN by mistake.",
-        "try": "List every Service of type NodePort or LoadBalancer.",
+        "try": "List every Service of type NodePort or LoadBalancer; expect only the ingress.",
         "fix": "Default to ClusterIP and expose apps only through the ingress.",
         "done": false
       }
@@ -76,7 +76,7 @@
       "attack": {
         "surface": "low",
         "why": "Without limits, one compromised pod can starve the whole node.",
-        "try": "Run a pod with no limits and stress it.",
+        "try": "Run a pod with no limits and stress it; expect the LimitRange to cap it.",
         "fix": "Add a LimitRange so every namespace gets defaults.",
         "done": false
       }
@@ -113,9 +113,9 @@
       "aws": "Auto Scaling health check replacement",
       "attack": {
         "surface": "low",
-        "why": "Short timeouts let a brief network blip trigger a costly reshuffle of pods.",
-        "try": "Block one worker's traffic for 45 seconds and count the pod restarts.",
-        "fix": "Raise the timeout until short blips stop moving pods.",
+        "why": "Anyone who can cut a node off for about a minute can force its pods to move.",
+        "try": "Block one worker for 90 seconds, then for 30; expect only the longer block to move pods and alert.",
+        "fix": "Alert on NotReady flapping, and find what cuts the node off before raising the timeout.",
         "done": false
       }
     },

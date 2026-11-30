@@ -235,7 +235,8 @@ footer .lead { color: var(--ink); font-size: 16px; }
   // Runes and badges are earned automatically when everything they need is done.
   const built = (n) => (isMilestone(n) ? n.needs.every((id) => built(byId[id])) : !!n.done);
   // In the Flame view a rune or badge is earned when every attackable skill in its branch is probed.
-  const flameNeeds = (n) => nodes.filter((m) => m.branch === n.branch && isSkill(m) && attackable(m));
+  // Stretch skills are left out, as they are for the engineer runes.
+  const flameNeeds = (n) => nodes.filter((m) => m.branch === n.branch && isSkill(m) && !m.optional && attackable(m));
   const probed = (n) => (isMilestone(n) ? flameNeeds(n).every(probed) : !!(n.attack && n.attack.done));
   const complete = (n) => (mode === 'flame' ? probed(n) : built(n));
   function stateOf(n) {

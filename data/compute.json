@@ -12,8 +12,8 @@
       "attack": {
         "surface": "high",
         "why": "Whoever controls the hypervisor controls every VM on it.",
-        "try": "Check whether port 8006 is reachable from outside your LAN.",
-        "fix": "Keep 8006 LAN-only, use a strong root password and turn on two-factor login.",
+        "try": "From a lab VM, check the host's port 8006 and SSH; expect both to time out.",
+        "fix": "Allow 8006 and SSH on the hosts only from your admin machine, with two-factor login.",
         "done": false
       }
     },
@@ -32,7 +32,7 @@
       "attack": {
         "surface": "low",
         "why": "Anything left in the template, such as keys or shell history, is copied into every clone.",
-        "try": "Clone it and search for keys, history and saved passwords.",
+        "try": "Clone it and search for keys, history and saved passwords; expect none.",
         "fix": "Clean it before converting, and inject keys through cloud-init.",
         "done": false
       }
@@ -52,7 +52,7 @@
       "attack": {
         "surface": "low",
         "why": "A backup holds the whole machine, secrets included.",
-        "try": "Check who can read the backup storage.",
+        "try": "From a lab VM, try to read the backup storage; expect access denied.",
         "fix": "Restrict access and encrypt backups that leave the host.",
         "done": false
       }
@@ -73,7 +73,7 @@
       "attack": {
         "surface": "low",
         "why": "Clones share their software, so one flaw exists four times.",
-        "try": "Compare SSH host keys and `/etc/machine-id` across the clones.",
+        "try": "Compare SSH host keys and `/etc/machine-id` across the clones; expect every one to differ.",
         "fix": "Regenerate host keys and machine IDs on first boot.",
         "done": false
       }
@@ -92,7 +92,7 @@
       "attack": {
         "surface": "low",
         "why": "The whole disk crosses the network and is readable on an untrusted path.",
-        "try": "Capture the transfer with `tcpdump` and check whether the contents are readable.",
+        "try": "Capture the transfer with `tcpdump`; expect only encrypted SSH traffic.",
         "fix": "Move backups only over SSH or a trusted wired path.",
         "done": false
       }

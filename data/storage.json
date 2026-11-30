@@ -14,7 +14,7 @@
       "attack": {
         "surface": "high",
         "why": "NAS boxes often run old firmware with guest shares left open.",
-        "try": "List the shares and try each one without logging in.",
+        "try": "List the shares and try each one without logging in; expect every one refused.",
         "fix": "Disable guest access and update the firmware.",
         "done": false
       }
@@ -34,7 +34,7 @@
       "attack": {
         "surface": "high",
         "why": "A bucket is protected only by its policy and its keys.",
-        "try": "List the bucket with no credentials.",
+        "try": "List the bucket with no credentials; expect access denied.",
         "fix": "Keep buckets private and give each app its own limited key.",
         "done": false
       }
@@ -53,9 +53,9 @@
       "aws": "EFS",
       "attack": {
         "surface": "high",
-        "why": "NFS trusts clients by IP, so any machine with an allowed IP can read it.",
-        "try": "Check the allowed IPs and whether root is squashed.",
-        "fix": "Allow only lab IPs and map root to nobody.",
+        "why": "NFS trusts the client's IP and the user ID it claims.",
+        "try": "From an allowed VM, mount another app's export as its UID; expect the mount refused.",
+        "fix": "Allow only lab IPs, map root to nobody, and give each app its own export.",
         "done": false
       }
     },
@@ -75,8 +75,8 @@
       "attack": {
         "surface": "low",
         "why": "Volumes on one export may be readable by other pods.",
-        "try": "Mount the export from another pod and look around.",
-        "fix": "Give each app its own directory with restricted permissions.",
+        "try": "Mount the export directly from a pod; expect Pod Security to refuse the pod.",
+        "fix": "Enforce Pod Security `restricted` so pods can only reach storage through their claims.",
         "done": false
       }
     },
@@ -94,10 +94,10 @@
       "break": "Delete a VM and restore it from last night's backup.",
       "aws": "AWS Backup",
       "attack": {
-        "surface": "low",
+        "surface": "high",
         "why": "The NAS now holds every machine, which makes it the richest target.",
-        "try": "Check whether a VM could delete its own backups.",
-        "fix": "Use a write-only path or keep an offline copy.",
+        "try": "From a lab VM, mount the backup share and delete a file; expect the mount refused.",
+        "fix": "Export backups only to the Proxmox hosts, and keep NAS snapshots or an offline copy.",
         "done": false
       }
     },
@@ -117,7 +117,7 @@
       "attack": {
         "surface": "high",
         "why": "Anyone holding the app's key can reach every object that key allows.",
-        "try": "Use the app's key to list a different bucket.",
+        "try": "Use the app's key to list a different bucket; expect access denied.",
         "fix": "Scope each app's key to its own bucket.",
         "done": false
       }
@@ -138,10 +138,11 @@
       "attack": {
         "surface": "high",
         "why": "A cloud key stored on the NAS lets an intruder delete your last copy too.",
-        "try": "With the NAS's key, try to delete an old snapshot.",
+        "try": "With the NAS's key, try to delete an old snapshot; expect it refused.",
         "fix": "Use an append-only key or the bucket's object lock.",
         "done": false
-      }
+      },
+      "note": "Keep the restic password off the NAS too, or a lost NAS means an unreadable offsite copy."
     },
     {
       "id": "rune-storage",
