@@ -17,6 +17,12 @@
         "try": "Run `gitleaks` on the notes; expect no findings.",
         "fix": "Keep secrets and the real IP table out of the repo.",
         "done": false
+      },
+      "defend": {
+        "signal": "A `gitleaks` check on every push to the notes repo sees secrets before they land.",
+        "alert": "A failed check stops the push and notifies you.",
+        "respond": "Rotate the secret, then remove it from history.",
+        "done": false
       }
     },
     {
@@ -36,6 +42,12 @@
         "why": "`/etc/pve/priv` and etcd snapshots hold API token secrets and every Kubernetes secret.",
         "try": "Check who can read the backup files; expect only root, with the files encrypted.",
         "fix": "Encrypt them and restrict access.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The NAS logs every read of the config backup folder.",
+        "alert": "Any read of the config backups by something other than the backup job alerts.",
+        "respond": "Assume the secrets inside are known; rotate Proxmox tokens and Kubernetes secrets.",
         "done": false
       }
     },
@@ -57,6 +69,12 @@
         "why": "Unpatched systems carry bugs that already have fixes.",
         "try": "List pending security updates everywhere, including erdtree and NAS firmware; expect none over a month old.",
         "fix": "Patch monthly.",
+        "done": false
+      },
+      "defend": {
+        "signal": "node_exporter's textfile collector reports pending updates on each machine.",
+        "alert": "Security updates pending for more than 30 days on any machine alert.",
+        "respond": "Run the upgrade drill on that machine this week.",
         "done": false
       }
     },

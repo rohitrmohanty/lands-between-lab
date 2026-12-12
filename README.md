@@ -19,9 +19,9 @@ Size each Proxmox host so it can carry the whole cluster alone. Proxmox needs ab
 
 - **Phase 1: two hosts.** Network, Compute, Storage, Kubernetes, Automation and Platform. Boss: power off one host and keep serving.
 - **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one of the four and keep serving. Finish hester's Wi-Fi experiment before it takes on quorum and DNS.
-- **Side quests:** Security, Privacy and Upkeep, which earn badges.
+- **Side quests:** Security, Privacy, Upkeep and Watch, which earn badges. Watch adds central logs, an audit trail and alerts on your phone.
 
-Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side.
+Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side, and the Age of Stars view shows how you would catch that attack. A skill is fully done once you have built it, probed it with no hole left open, and caught the probe.
 
 ## Mark progress
 
@@ -30,10 +30,14 @@ Each branch is one file in `data/`. Open it on GitHub, press the pencil icon and
 - `"done": true` when you have built it.
 - `"attack": { ..., "done": true, "result": "held" }` when you have probed it and it held.
 - `"result": "open"` when the probe found a hole. The skill shows as an open hole and holds back its rune until you fix it, probe again and set `"held"`.
+- `"defend": { ..., "done": true, "result": "caught" }` when you ran the probe again and your alert fired.
+- `"result": "missed"` when no alert fired. It holds back the skill's Age of Stars rune until you fix the alert, test again and set `"caught"`.
 
 Runes, badges, unlocking and every counter are worked out from `needs`. Commit, and the site updates in about a minute.
 
 In the Frenzied Flame view the map lists what to probe next: open holes first, then skills you have built, highest surface first. A boss can be attacked once every rune it needs is built.
+
+The Age of Stars view opens a skill once you have probed it, since the probe is the test for your alert. Its map lists what to catch next: missed alerts first, then skills you have probed.
 
 ## Add a skill
 
@@ -48,6 +52,8 @@ Writing rules:
 - `attack.surface` is `high`, `low` or `none`. A `none` skill still says why in `attack.why`.
 - `attack.try` is one action and the safe result you expect, such as "expect it refused".
 - Probe from a lab VM by default, since that is where most real breaches start.
+- `defend.signal` is where the attack shows up, `defend.alert` is the rule that fires, and `defend.respond` is your first move.
+- Every skill with an attack surface gets a `defend` block. Where the probe is a review, the alert covers the attack it guards against.
 
 ## Run it locally
 
@@ -59,7 +65,7 @@ Then open http://localhost:8000.
 
 ## Links
 
-Add `#flame` for the Frenzied Flame view, or a branch such as `#kubernetes` or `#kubernetes-flame`.
+Add `#flame` for the Frenzied Flame view or `#stars` for the Age of Stars view, or a branch such as `#kubernetes`, `#kubernetes-flame` or `#kubernetes-stars`.
 
 ## Keep out of this repo
 

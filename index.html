@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: a sticky header over either the world map (two phases, each ending in a boss) or one branch's tree;
-   a bottom sheet explains each node. One dark world, two lenses: golden Erdtree (engineer) and Frenzied Flame (attacker). */
+   a bottom sheet explains each node. One dark world, three lenses: golden Erdtree (engineer), Frenzied Flame (attacker) and Age of Stars (defender). */
 :root {
   --bg: #0b0804;
   --bg2: #130e07;
@@ -44,6 +44,21 @@ body.flame {
   --solid: #c8321c;
   --on-solid: #fff1ea;
 }
+body.stars {
+  --bg: #05070f;
+  --bg2: #0a0e1c;
+  --panel: #0e1324;
+  --done-bg: #14204a;
+  --ink: #e2e8f8;
+  --muted: #95a2c6;
+  --accent: #6f9bff;
+  --accent-hi: #c6d7ff;
+  --accent-dim: #2c3f78;
+  --line: #1f2b54;
+  --glow: rgba(120, 160, 255, 0.32);
+  --solid: #4a74e0;
+  --on-solid: #f2f6ff;
+}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background-color: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--body); transition: background-color 0.9s ease, color 0.9s ease; }
@@ -63,8 +78,8 @@ code { font: 0.9em ui-monospace, 'SF Mono', Menlo, Consolas, monospace; backgrou
 .back { flex: none; width: 36px; height: 36px; margin: -4px 0; border: 1px solid var(--accent-dim); border-radius: 50%; background: transparent; color: var(--accent-hi); font-size: 18px; line-height: 1; }
 h1 { margin: 0; font: 700 14px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-hi); text-wrap: balance; }
 .branch { flex: none; font: 500 10.5px var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: right; }
-.toggle { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0 7px; border: 1px solid var(--accent-dim); border-radius: 999px; padding: 3px; background: var(--bg2); transition: border-color 0.9s ease, background-color 0.9s ease; }
-.toggle button { border: 0; background: transparent; border-radius: 999px; min-height: 36px; padding: 0 12px; font: 500 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: background-color 0.5s ease, color 0.5s ease; }
+.toggle { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0 7px; border: 1px solid var(--accent-dim); border-radius: 999px; padding: 3px; background: var(--bg2); transition: border-color 0.9s ease, background-color 0.9s ease; }
+.toggle button { border: 0; background: transparent; border-radius: 999px; min-height: 36px; padding: 0 6px; font: 500 11px/1.15 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); transition: background-color 0.5s ease, color 0.5s ease; }
 .toggle button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); font-weight: 700; }
 .stats { margin: 0; display: flex; gap: 2px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stats span.on { color: var(--accent-hi); font-weight: 600; }
@@ -150,6 +165,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
 .chip { min-height: 36px; padding: 4px 12px; border: 1px solid var(--accent-dim); border-radius: 999px; background: transparent; font-size: 14px; color: var(--ink); }
 .chip.done { border-color: var(--accent); }
 .switch { margin-top: 20px; min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; font: 500 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-hi); }
+.trail { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .warn { margin: 14px 0 0; font-size: 13px; color: var(--muted); font-style: italic; }
 
 .burst { position: fixed; z-index: 60; pointer-events: none; width: 170vmax; height: 170vmax; border-radius: 50%; background: radial-gradient(circle, var(--accent-hi) 0%, var(--accent) 14%, transparent 56%); }
@@ -172,6 +188,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
     <div class="toggle" role="group" aria-label="View">
       <button type="button" id="btn-engineer" aria-pressed="true">Engineer</button>
       <button type="button" id="btn-flame" aria-pressed="false">Frenzied Flame</button>
+      <button type="button" id="btn-stars" aria-pressed="false">Age of Stars</button>
     </div>
     <p class="stats" id="stats" aria-live="polite"></p>
   </div>
@@ -190,7 +207,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
   <footer>
     <p class="lead" id="sub"></p>
     <p id="how"></p>
-    <p>Add <b>#flame</b> to the address for the Frenzied Flame view, or a branch such as <b>#kubernetes</b> or <b>#kubernetes-flame</b>. Only attack machines and networks you own.</p>
+    <p>Add <b>#flame</b> to the address for the Frenzied Flame view or <b>#stars</b> for the Age of Stars view, or a branch such as <b>#kubernetes</b>, <b>#kubernetes-flame</b> or <b>#kubernetes-stars</b>. Only attack machines and networks you own.</p>
     <p id="problems"></p>
   </footer>
 </main>
@@ -250,10 +267,23 @@ footer .lead { color: var(--ink); font-size: 16px; }
   // A probe that found a hole ("result": "open") counts as probed but not cleared, so it holds back the rune.
   const isOpen = (n) => !isMilestone(n) && !!(n.attack && n.attack.done && n.attack.result === 'open');
   const probed = (n) => (isMilestone(n) ? flameNeeds(n).every((m) => probed(m) && !isOpen(m)) : !!(n.attack && n.attack.done));
-  const complete = (n) => (mode === 'flame' ? probed(n) && !isOpen(n) : built(n));
+  // In the Age of Stars view a skill is caught when your alert fired on its probe. "result": "missed" holds back the rune.
+  const isMissed = (n) => !isMilestone(n) && !!(n.defend && n.defend.done && n.defend.result === 'missed');
+  const caught = (n) => (isMilestone(n) ? flameNeeds(n).every((m) => caught(m) && !isMissed(m)) : !!(n.defend && n.defend.done));
+  const complete = (n) => (mode === 'flame' ? probed(n) && !isOpen(n) : mode === 'stars' ? caught(n) && !isMissed(n) : built(n));
+  // Fully done: built, and for anything attackable also probed with no open hole and caught.
+  const fullyDone = (n) => built(n) && (!attackable(n) || (probed(n) && !isOpen(n) && caught(n) && !isMissed(n)));
   // You can only attack what you have built. A boss can be attacked once every rune it needs is built.
   const attackReady = (n) => (isBoss(n) ? n.needs.every((id) => built(byId[id])) : built(n));
+  // You can only catch what you have attacked: the Flame probe is the test for the alert.
+  const catchReady = (n) => (isMilestone(n) ? probed(n) : !!(n.attack && n.attack.done));
   function stateOf(n) {
+    if (mode === 'stars') {
+      if (!isMilestone(n) && !attackable(n)) return 'none';
+      if (isMissed(n)) return 'open';
+      if (caught(n)) return 'done';
+      return catchReady(n) ? 'available' : 'locked';
+    }
     if (mode === 'flame') {
       if (!isMilestone(n) && !attackable(n)) return 'none';
       if (isOpen(n)) return 'open';
@@ -329,7 +359,9 @@ footer .lead { color: var(--ink); font-size: 16px; }
 
   const SURFACE = { high: 'High surface', low: 'Low surface', none: 'No surface' };
   const KIND = { rune: 'Great Rune', badge: 'Badge', boss: 'Boss' };
+  const VERB = { engineer: 'Built', flame: 'Probed', stars: 'Caught' };
   const stateWord = (st) => {
+    if (mode === 'stars') return { none: 'Nothing to catch', open: 'Missed', done: 'Caught', available: 'Ready to catch' }[st] || 'Probe it first';
     if (st === 'none') return 'Nothing to attack';
     if (st === 'open') return 'Hole open';
     if (mode === 'flame') return st === 'done' ? 'Probed' : st === 'available' ? 'Ready to probe' : 'Build it first';
@@ -392,13 +424,15 @@ footer .lead { color: var(--ink); font-size: 16px; }
   // ---------- node and card buttons ----------
   function nodeButton(n) {
     const st = stateOf(n);
-    const flame = mode === 'flame';
+    const flame = mode !== 'engineer';
     let tag = null;
     if (isBoss(n)) {
       const left = n.needs.filter((r) => !complete(byId[r])).length;
-      const text = flame
-        ? (left ? `${left} of ${n.needs.length} runes to probe` : 'Every rune probed')
-        : (left ? `${left} of ${n.needs.length} runes to go` : 'Ready for the fight');
+      const text = mode === 'stars'
+        ? (left ? `${left} of ${n.needs.length} runes to catch` : 'Every rune caught')
+        : flame
+          ? (left ? `${left} of ${n.needs.length} runes to probe` : 'Every rune probed')
+          : (left ? `${left} of ${n.needs.length} runes to go` : 'Ready for the fight');
       tag = el('span', { class: 'tag', text });
     } else if (flame && !isMilestone(n)) {
       const s = surface(n);
@@ -420,9 +454,9 @@ footer .lead { color: var(--ink); font-size: 16px; }
 
   function branchInfo(b) {
     const skills = nodes.filter((n) => n.branch === b.id && isSkill(n));
-    const pool = mode === 'flame' ? skills.filter(attackable) : skills;
-    const done = pool.filter((n) => (mode === 'flame' ? probed(n) : built(n))).length;
-    const open = mode === 'flame' ? pool.filter(isOpen).length : 0;
+    const pool = mode === 'engineer' ? skills : skills.filter(attackable);
+    const done = pool.filter((n) => (mode === 'flame' ? probed(n) : mode === 'stars' ? caught(n) : built(n))).length;
+    const open = mode === 'flame' ? pool.filter(isOpen).length : mode === 'stars' ? pool.filter(isMissed).length : 0;
     const top = nodes.find((n) => n.branch === b.id && isMilestone(n));
     const state = open ? 'open' : top && complete(top) ? 'done'
       : nodes.some((n) => n.branch === b.id && stateOf(n) === 'available') ? 'available' : 'locked';
@@ -433,17 +467,18 @@ footer .lead { color: var(--ink); font-size: 16px; }
     const info = branchInfo(b);
     const bar = el('i');
     bar.style.width = (info.total ? Math.round((info.done / info.total) * 100) : 0) + '%';
-    const verb = mode === 'flame' ? 'Probed' : 'Built';
+    const verb = VERB[mode];
+    const gap = mode === 'stars' ? 'missed' : 'open';
     return el('button', {
       type: 'button', class: `node branch-card s-${info.state}`, 'data-branch': b.id,
-      'aria-label': `${b.title}. ${verb} ${info.done} of ${info.total}.${info.open ? ` ${info.open} open.` : ''}`,
+      'aria-label': `${b.title}. ${verb} ${info.done} of ${info.total}.${info.open ? ` ${info.open} ${gap}.` : ''}`,
       onclick: () => go(b.id),
     },
       gem(b.side ? 'badge' : 'rune', info.state),
       el('span', { class: 'name', text: b.title }),
       el('span', { class: 'aws', text: '≈ ' + b.aws }),
       el('span', { class: 'bar' }, bar),
-      el('span', { class: 'count', text: `${verb} ${info.done}/${info.total}${info.open ? ` · ${info.open} open` : ''}` }));
+      el('span', { class: 'count', text: `${verb} ${info.done}/${info.total}${info.open ? ` · ${info.open} ${gap}` : ''}` }));
   }
 
   // ---------- views ----------
@@ -479,13 +514,14 @@ footer .lead { color: var(--ink); font-size: 16px; }
     renderNext();
   }
 
-  // Flame map only: open holes first, then built skills not yet probed, high surface first.
+  // Flame and Stars maps: open holes (or missed alerts) first, then what is ready, high surface first.
   const NEXT_MAX = 6;
   const SURFACE_RANK = { high: 0, low: 1 };
   function renderNext() {
     const box = $('#next');
     box.textContent = '';
-    box.hidden = mode !== 'flame';
+    box.hidden = mode === 'engineer';
+    const stars = mode === 'stars';
     if (box.hidden) return;
     const order = (n) => (n.branch === 'world' ? 99 : branches.indexOf(branchById[n.branch]));
     const open = nodes.filter((n) => stateOf(n) === 'open');
@@ -493,12 +529,16 @@ footer .lead { color: var(--ink); font-size: 16px; }
       .sort((a, b) => SURFACE_RANK[surface(a)] - SURFACE_RANK[surface(b)] || !!a.optional - !!b.optional || order(a) - order(b) || a.tier - b.tier);
     const list = [...open, ...ready].slice(0, NEXT_MAX);
     const more = open.length + ready.length - list.length;
-    box.append(el('h2', { text: 'Probe next' }));
+    box.append(el('h2', { text: stars ? 'Catch next' : 'Probe next' }));
     if (!list.length) {
-      box.append(el('p', { text: nodes.some((n) => isSkill(n) && built(n)) ? 'Everything you have built is probed.' : 'Build a skill first; its probe opens here.' }));
+      box.append(el('p', { text: stars
+        ? (nodes.some((n) => isSkill(n) && probed(n)) ? 'Every attack you have probed is caught.' : 'Probe a skill in the Frenzied Flame view first; its alert test opens here.')
+        : (nodes.some((n) => isSkill(n) && built(n)) ? 'Everything you have built is probed.' : 'Build a skill first; its probe opens here.') }));
       return;
     }
-    box.append(el('p', { text: open.length ? 'Fix open holes and probe again, then the skills you have built.' : 'Skills you have built but not probed, highest surface first.' }));
+    box.append(el('p', { text: stars
+      ? (open.length ? 'Fix missed alerts and test again, then the skills you have probed.' : 'Skills you have probed but not caught, highest surface first.')
+      : (open.length ? 'Fix open holes and probe again, then the skills you have built.' : 'Skills you have built but not probed, highest surface first.') }));
     box.append(el('div', { class: 'chips' }, list.map((n) => chip(n.id, 'world'))));
     if (more > 0) box.append(el('p', { text: `And ${more} more.` }));
   }
@@ -535,15 +575,19 @@ footer .lead { color: var(--ink); font-size: 16px; }
     const att = skills.filter(attackable);
     const count = (list, f) => `${list.filter(f).length}/${list.length}`;
     const holes = nodes.filter(isOpen).length;
+    const misses = nodes.filter(isMissed).length;
     const s = $('#stats');
     s.textContent = '';
-    s.append(
+    s.append(...[
       el('span', { class: mode === 'engineer' ? 'on' : '', text: 'Built ' + count(skills, built) }),
       el('span', { class: mode === 'flame' ? 'on' : '', text: 'Probed ' + count(att, probed) }),
+      el('span', { class: mode === 'stars' ? 'on' : '', text: 'Caught ' + count(att, caught) }),
       holes ? el('span', { class: 'holes', text: `Open holes ${holes}` }) : null,
+      misses ? el('span', { class: 'holes', text: `Missed ${misses}` }) : null,
+      el('span', { text: 'Fully done ' + count(skills, fullyDone) }),
       el('span', { text: 'Runes ' + count(nodes.filter((n) => n.kind === 'rune'), complete) }),
       el('span', { text: 'Badges ' + count(nodes.filter((n) => n.kind === 'badge'), complete) }),
-      el('span', { text: 'Bosses ' + count(bosses, complete) }));
+      el('span', { text: 'Bosses ' + count(bosses, complete) })].filter(Boolean));
   }
 
   // ---------- sheet ----------
@@ -553,10 +597,18 @@ footer .lead { color: var(--ink); font-size: 16px; }
   const chip = (id, from) => {
     const t = byId[id];
     const ok = complete(t);
-    const open = mode === 'flame' && isOpen(t);
+    const open = (mode === 'flame' && isOpen(t)) || (mode === 'stars' && isMissed(t));
     return el('button', { type: 'button', class: 'chip' + (ok ? ' done' : '') + (open ? ' open' : ''), onclick: () => jump(id), text: (open ? '⚠ ' : ok ? '✓ ' : '') + t.title + where(t, from) });
   };
   const chipRow = (label, ids, from) => (ids.length ? el('div', { class: 'sec' }, el('h3', { text: label }), el('div', { class: 'chips' }, ids.map((id) => chip(id, from)))) : null);
+
+  // One line that shows a skill across all three views.
+  function trail(n) {
+    const b = built(n) ? '✓' : '–';
+    const p = isOpen(n) ? '⚠ open' : probed(n) ? '✓' : '–';
+    const c = isMissed(n) ? '⚠ missed' : caught(n) ? '✓' : '–';
+    return el('p', { class: 'trail', text: `Built ${b} · Probed ${p} · Caught ${c}${fullyDone(n) ? ' · Fully done' : ''}` });
+  }
 
   function sheetBody(n) {
     const st = stateOf(n);
@@ -568,16 +620,37 @@ footer .lead { color: var(--ink); font-size: 16px; }
       el('span', { class: 'eyebrow', text: `${stateWord(st)} · ${kind}${where(n, '')}` }),
       el('button', { type: 'button', class: 'close', 'aria-label': 'Close', onclick: () => closeSheet(), text: '×' })));
     out.push(el('h2', { id: 'sh-title', text: n.title }));
+    if (!isMilestone(n) && attackable(n)) out.push(trail(n));
 
     if (isMilestone(n)) {
       out.push(sec('Why', n.why));
-      out.push(flame
+      out.push(mode === 'stars'
+        ? chipRow('Earned when all of these are caught', flameNeeds(n).map((m) => m.id), n.branch)
+        : flame
         ? chipRow('Earned when all of these are probed', flameNeeds(n).map((m) => m.id), n.branch)
         : chipRow('Earned automatically when these are done', n.needs, n.branch));
       return out;
     }
 
     const unmet = n.needs.filter((r) => !built(byId[r]));
+    if (mode === 'stars') {
+      const s = surface(n);
+      const d = n.defend || {};
+      out.push(el('span', { class: 'pill' }, el('span', { class: 'dot ' + s }), SURFACE[s]));
+      if (s === 'none') {
+        out.push(sec('Why there is nothing to catch', a && a.why));
+      } else {
+        if (st === 'locked') out.push(el('p', { class: 'lockline' }, isBoss(n) ? 'Attack this boss in the Frenzied Flame view first; that fight is the test for your alerts.' : 'You can only catch what you have attacked. Probe it in the Frenzied Flame view first.'));
+        if (st === 'open') out.push(el('p', { class: 'lockline openline' }, 'Your alert missed the attack. Fix the signal or the rule, test again, then set "result" to "caught".'));
+        else if (st === 'done' && d.result === 'caught') out.push(el('p', { class: 'warn' }, 'Your alert caught the last test.'));
+        out.push(sec('Where it shows up', d.signal));
+        out.push(sec('Alert', d.alert));
+        out.push(sec('Respond', d.respond));
+        if (d.signal) out.push(sec('Test it', 'Run the Flame probe again, or stage the attack it guards against, and expect the alert.'));
+      }
+      out.push(el('button', { type: 'button', class: 'switch', onclick: (e) => setMode('flame', e), text: 'See the attack' }));
+      return out;
+    }
     if (flame) {
       const s = surface(n);
       out.push(el('span', { class: 'pill' }, el('span', { class: 'dot ' + s }), SURFACE[s]));
@@ -587,6 +660,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
       out.push(sec(s === 'none' ? 'Why there is nothing to attack' : 'Why it matters to an attacker', a && a.why));
       out.push(sec('Try it on your own lab', a && a.try));
       out.push(sec('Fix', a && a.fix));
+      if (n.defend) out.push(el('button', { type: 'button', class: 'switch', onclick: (e) => setMode('stars', e), text: 'See how you would catch it' }));
       out.push(el('button', { type: 'button', class: 'switch', onclick: (e) => setMode('engineer', e), text: 'See what you build' }));
       out.push(el('p', { class: 'warn', text: 'Only on machines and networks you own.' }));
       return out;
@@ -642,17 +716,20 @@ footer .lead { color: var(--ink); font-size: 16px; }
   }
 
   // ---------- routing ----------
-  const hashFor = () => (view === 'world' ? (mode === 'flame' ? 'flame' : 'engineer') : view + (mode === 'flame' ? '-flame' : ''));
+  const hashFor = () => (view === 'world' ? mode : view + (mode === 'engineer' ? '' : '-' + mode));
   function writeHash() { try { const h = hashFor(); if (location.hash.slice(1) !== h) location.hash = h; } catch (e) { /* hash may be blocked */ } }
   function readHash() {
     const h = location.hash.slice(1);
-    const v = h.replace(/-?(flame|engineer)$/, '');
-    return { mode: /(^|-)flame$/.test(h) ? 'flame' : 'engineer', view: branchById[v] ? v : 'world' };
+    const m = h.match(/(?:^|-)(flame|stars|engineer)$/);
+    const v = m ? h.slice(0, m.index) : h;
+    return { mode: m ? m[1] : 'engineer', view: branchById[v] ? v : 'world' };
   }
   function applyMode() {
     document.body.classList.toggle('flame', mode === 'flame');
+    document.body.classList.toggle('stars', mode === 'stars');
     $('#btn-engineer').setAttribute('aria-pressed', String(mode === 'engineer'));
     $('#btn-flame').setAttribute('aria-pressed', String(mode === 'flame'));
+    $('#btn-stars').setAttribute('aria-pressed', String(mode === 'stars'));
   }
   function focusAction() {
     if (view === 'world') { scrollTo(0, 0); return; }
@@ -718,10 +795,11 @@ footer .lead { color: var(--ink); font-size: 16px; }
       requestAnimationFrame(frame);
       if (document.hidden) return;
       const flame = document.body.classList.contains('flame');
+      const stars = document.body.classList.contains('stars');
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = flame ? '#ff6a3a' : '#ffcf6e';
+      ctx.fillStyle = flame ? '#ff6a3a' : stars ? '#b8cdff' : '#ffcf6e';
       for (const p of ps) {
-        p.y -= p.v * (flame ? 1.9 : 1);
+        p.y -= p.v * (flame ? 1.9 : stars ? 0.35 : 1);
         p.x += Math.sin(t / 1400 + p.ph) * 0.3;
         if (p.y < -10) Object.assign(p, spawn(false));
         const tw = 0.6 + 0.4 * Math.sin(t / 500 + p.ph);
@@ -750,9 +828,11 @@ footer .lead { color: var(--ink); font-size: 16px; }
   }
 
   async function boot() {
-    if (/flame$/.test(location.hash)) { mode = 'flame'; applyMode(); }
+    const early = location.hash.match(/(flame|stars)$/);
+    if (early) { mode = early[1]; applyMode(); }
     $('#btn-engineer').addEventListener('click', (e) => setMode('engineer', e));
     $('#btn-flame').addEventListener('click', (e) => setMode('flame', e));
+    $('#btn-stars').addEventListener('click', (e) => setMode('stars', e));
     $('#back').addEventListener('click', () => go('world'));
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected) closeSheet(); });
     $('#stage').addEventListener('click', (e) => { if (['stage', 'nodes', 'edges'].includes(e.target.id)) closeSheet(); });

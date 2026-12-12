@@ -18,6 +18,12 @@
         "try": "On a throwaway VM with passwords on, try wrong guesses; expect fail2ban to ban you.",
         "fix": "Use keys only, plus fail2ban.",
         "done": false
+      },
+      "defend": {
+        "signal": "sshd's `Invalid user` and `[preauth]` lines, and fail2ban's bans, reach Loki.",
+        "alert": "Ten failures from one IP in 5 minutes, or any ban, alerts within a minute.",
+        "respond": "Look up the IP in your table; if it's a lab VM, snapshot it, then shut it down.",
+        "done": false
       }
     },
     {
@@ -37,6 +43,12 @@
         "why": "Without rules, every VM can reach every other on any port.",
         "try": "Scan the lab from one VM; expect only each VM's allowed ports.",
         "fix": "Deny by default.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The Proxmox firewall logs connections it drops between VMs.",
+        "alert": "One VM hitting 20 blocked ports in a minute alerts, since that's a scan.",
+        "respond": "Isolate the scanning VM and check what is running on it.",
         "done": false
       }
     },
@@ -59,6 +71,12 @@
         "try": "Review every token's rights; expect none with admin rights its job doesn't need.",
         "fix": "Trim it to its job.",
         "done": false
+      },
+      "defend": {
+        "signal": "Each credential's actions are logged under its own name, including refusals.",
+        "alert": "Any permission refusal for a service credential alerts, since a working tool never hits one.",
+        "respond": "Rotate the credential and find out what it was used for.",
+        "done": false
       }
     },
     {
@@ -77,6 +95,12 @@
         "why": "Without guardrails, any pod can mount the host's disk and become root on the node.",
         "try": "In a test namespace, run a pod that mounts the host's `/`; expect it refused.",
         "fix": "Enforce `restricted` everywhere except namespaces that truly need more.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The audit log records Pod Security denials with the user and namespace.",
+        "alert": "Any denied pod asking for `hostPath` or privileged mode alerts.",
+        "respond": "Find who asked for it and remove their right to create pods.",
         "done": false
       }
     },
@@ -97,6 +121,12 @@
         "why": "VXLAN is plaintext and unauthenticated, so anyone on the LAN can read or inject pod traffic.",
         "try": "Capture UDP 8472 between hosts; expect no traffic, only WireGuard on 51820.",
         "fix": "Use `wireguard-native`, or allow 8472 only between node IPs.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The firewall log shows VXLAN on UDP 8472 if a node falls back from WireGuard.",
+        "alert": "Any UDP 8472 traffic between hosts alerts.",
+        "respond": "Check flannel's backend on that node and bring it back to `wireguard-native`.",
         "done": false
       }
     },

@@ -17,6 +17,12 @@
         "try": "Scan huang from a VM; expect only SSH and the services you chose.",
         "fix": "Close unused services and turn off password login.",
         "done": false
+      },
+      "defend": {
+        "signal": "huang's journal logs logins to every account, including JetPack's defaults.",
+        "alert": "A login to any account but yours, or a new listening port, alerts.",
+        "respond": "Disable the account and close the port; reflash huang if you can't explain it.",
+        "done": false
       }
     },
     {
@@ -37,6 +43,12 @@
         "why": "GPU drivers have deep access to the host.",
         "try": "In an app namespace, run a privileged pod with huang's toleration; expect it refused.",
         "fix": "Enforce Pod Security `baseline`, since anyone who can create pods can add the toleration.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The audit log records Pod Security denials, and kube-state-metrics shows pods on huang.",
+        "alert": "A denied privileged pod, or any pod on huang that isn't a GPU workload, alerts.",
+        "respond": "Find who tried it, and remove their right to create pods there.",
         "done": false
       }
     },
@@ -59,6 +71,12 @@
         "fix": "Set memory limits on GPU pods.",
         "done": false
       },
+      "defend": {
+        "signal": "Prometheus records memory kills and memory pressure on huang.",
+        "alert": "Any memory kill on huang, or memory above 90% for 5 minutes, alerts.",
+        "respond": "Find the pod that grew; an unknown pod using the GPU may be a miner.",
+        "done": false
+      },
       "note": "There is no GPU count to schedule on; taints, labels and the RuntimeClass keep the GPU for chosen pods."
     },
     {
@@ -78,6 +96,12 @@
         "why": "Ollama has no login, and its API can also pull and delete models.",
         "try": "From another pod, call Ollama's Service directly; expect the NetworkPolicy to block it.",
         "fix": "Require a login at the ingress and a NetworkPolicy so only the ingress reaches Ollama.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The ingress logs every call to `/api/pull` and `/api/delete`; blocked direct calls leave no trace.",
+        "alert": "Any pull or delete that didn't come from you alerts.",
+        "respond": "Compare `ollama list` with the models you expect, then cut off the caller.",
         "done": false
       },
       "note": "huang's 8 GB is shared by CPU and GPU, so larger models swap or fail to load."

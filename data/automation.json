@@ -18,6 +18,12 @@
         "try": "Check privilege separation is on, and search repos and shell history; expect the token nowhere.",
         "fix": "Keep tokens out of git and rotate them.",
         "done": false
+      },
+      "defend": {
+        "signal": "Proxmox's access log records each API call with the token's name and source IP.",
+        "alert": "Any use of the token from an IP other than your automation machine alerts.",
+        "respond": "Delete the token in Proxmox, make a new one, and find where the old one leaked.",
+        "done": false
       }
     },
     {
@@ -38,6 +44,12 @@
         "why": "The state file lists everything you built and can contain secrets.",
         "try": "Search the state file for passwords and tokens; expect none, or only ciphertext.",
         "fix": "Keep state out of git, or turn on OpenTofu's state encryption.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Proxmox's task log records each VM created or destroyed, and by which user or token.",
+        "alert": "Any VM created or destroyed by anything but OpenTofu's token alerts.",
+        "respond": "Check what the change was and rotate the credential that made it.",
         "done": false
       }
     },
@@ -60,6 +72,12 @@
         "fix": "Use two-factor login, a read-only deploy key, and signed commits that Flux verifies.",
         "done": false
       },
+      "defend": {
+        "signal": "Flux reports a failed signature check when a commit isn't signed by you.",
+        "alert": "Flux's notification controller alerts on any failed reconcile within 5 minutes.",
+        "respond": "Run `flux suspend`, check who wrote the commit, and rotate your GitHub login if it wasn't you.",
+        "done": false
+      },
       "note": "Flux uses about a third of Argo CD's memory, which matters on 16 GB hosts."
     },
     {
@@ -80,6 +98,12 @@
         "why": "Playbooks run as root everywhere, so a tampered one hits every machine.",
         "try": "List who can edit the playbook and which key it uses; expect only you and a dedicated key.",
         "fix": "Review changes in git and use a dedicated key.",
+        "done": false
+      },
+      "defend": {
+        "signal": "sshd logs each login with its key, so Ansible's key should only arrive from one place.",
+        "alert": "Ansible's key logging in from any machine but your control node alerts.",
+        "respond": "Remove that key from every node's `authorized_keys` and make a new one.",
         "done": false
       }
     },

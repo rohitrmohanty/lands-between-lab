@@ -17,6 +17,12 @@
         "try": "List the shares and try each one without logging in; expect every one refused.",
         "fix": "Disable guest access and update the firmware.",
         "done": false
+      },
+      "defend": {
+        "signal": "The NAS logs SMB and NFS sessions, including guest and failed logins.",
+        "alert": "Any guest session, or 5 failed logins in a minute, alerts.",
+        "respond": "Turn off the account or share it used, then check which files it opened.",
+        "done": false
       }
     },
     {
@@ -37,6 +43,12 @@
         "try": "List the bucket with no credentials; expect access denied.",
         "fix": "Keep buckets private and give each app its own limited key.",
         "done": false
+      },
+      "defend": {
+        "signal": "The S3 service's access log records anonymous and denied requests.",
+        "alert": "Any anonymous request, or a burst of `AccessDenied`, alerts.",
+        "respond": "Check the bucket policy, and rotate the key if the denied requests used one.",
+        "done": false
       }
     },
     {
@@ -56,6 +68,12 @@
         "why": "NFS trusts the client's IP and the user ID it claims.",
         "try": "From an allowed VM, mount another app's export as its UID; expect the mount refused.",
         "fix": "Allow only lab IPs, map root to nobody, and give each app its own export.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The NAS logs `refused mount request` with the client's IP and the export.",
+        "alert": "Any refused mount alerts, since lab apps never ask for the wrong export.",
+        "respond": "Find the VM by its IP and check what else it tried to reach.",
         "done": false
       }
     },
@@ -78,6 +96,12 @@
         "try": "Mount the export directly from a pod; expect Pod Security to refuse the pod.",
         "fix": "Enforce Pod Security `restricted` so pods can only reach storage through their claims.",
         "done": false
+      },
+      "defend": {
+        "signal": "The audit log records each Pod Security denial with the user and namespace.",
+        "alert": "Any Pod Security denial in an app namespace alerts.",
+        "respond": "Find who tried to create the pod and why; a leaked deploy token is a common cause.",
+        "done": false
       }
     },
     {
@@ -98,6 +122,12 @@
         "why": "The NAS now holds every machine, which makes it the richest target.",
         "try": "From a lab VM, mount the backup share and delete a file; expect the mount refused.",
         "fix": "Export backups only to the Proxmox hosts, and keep NAS snapshots or an offline copy.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The NAS logs mounts of the backup share and deletions on it.",
+        "alert": "A mount from outside the Proxmox hosts, or a deletion you didn't schedule, alerts.",
+        "respond": "Cut the client off, check the NAS snapshots, and restore anything deleted.",
         "done": false
       }
     },
@@ -120,6 +150,12 @@
         "try": "Use the app's key to list a different bucket; expect access denied.",
         "fix": "Scope each app's key to its own bucket.",
         "done": false
+      },
+      "defend": {
+        "signal": "The S3 access log shows `AccessDenied` when a key reaches for another bucket.",
+        "alert": "Any denied request from an app's key alerts, since a working app never hits one.",
+        "respond": "Rotate that app's key, then look for the compromise in the app that used it.",
+        "done": false
       }
     },
     {
@@ -140,6 +176,12 @@
         "why": "A cloud key stored on the NAS lets an intruder delete your last copy too.",
         "try": "With the NAS's key, try to delete an old snapshot; expect it refused.",
         "fix": "Use an append-only key or the bucket's object lock.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The cloud bucket logs delete calls, and restic records each nightly copy.",
+        "alert": "Any denied delete, or a nightly copy that didn't run, alerts.",
+        "respond": "Rotate the NAS's cloud key from another machine, then check the object lock held.",
         "done": false
       },
       "note": "Keep the restic password off the NAS too, or a lost NAS means an unreadable offsite copy."

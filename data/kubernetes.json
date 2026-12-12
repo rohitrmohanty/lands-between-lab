@@ -19,6 +19,12 @@
         "try": "Check `k3s.yaml` permissions and find every kubeconfig copy; expect mode 600 and no stray copies.",
         "fix": "Keep 6443 LAN-only, the kubeconfig at mode 600, and no stray copies.",
         "done": false
+      },
+      "defend": {
+        "signal": "The audit log records every API request with its user and source IP.",
+        "alert": "Any request from an IP that isn't a node or your admin machine alerts.",
+        "respond": "Revoke the credential that made it; for the admin kubeconfig, rotate the k3s certificates.",
+        "done": false
       }
     },
     {
@@ -38,6 +44,12 @@
         "why": "A leaked join token lets anyone plant a rogue node.",
         "try": "Find every copy of the join token; expect only the root-only file and Ansible Vault.",
         "fix": "Restrict the token file, keep it in Ansible Vault, and rotate it after joining.",
+        "done": false
+      },
+      "defend": {
+        "signal": "A new Node shows up in the audit log and in kube-state-metrics.",
+        "alert": "Any node joining that isn't on your list of names alerts.",
+        "respond": "Cordon and delete the node, then rotate the join token.",
         "done": false
       }
     },
@@ -59,6 +71,12 @@
         "try": "List every Service of type NodePort or LoadBalancer; expect only the ingress.",
         "fix": "Default to ClusterIP and expose apps only through the ingress.",
         "done": false
+      },
+      "defend": {
+        "signal": "kube-state-metrics lists every Service by type, and the audit log records who made it.",
+        "alert": "Any NodePort or LoadBalancer Service other than the ingress alerts.",
+        "respond": "Switch it back to ClusterIP and find out who created it.",
+        "done": false
       }
     },
     {
@@ -78,6 +96,12 @@
         "why": "Without limits, one compromised pod can starve the whole node.",
         "try": "Run a pod with no limits and stress it; expect the LimitRange to cap it.",
         "fix": "Add a LimitRange so every namespace gets defaults.",
+        "done": false
+      },
+      "defend": {
+        "signal": "kube-state-metrics shows pods pinned at their CPU or memory limit.",
+        "alert": "A pod at its limit for 10 minutes, or killed for memory, alerts.",
+        "respond": "Check what the pod is doing; a crypto miner inside a web app looks exactly like this.",
         "done": false
       }
     },
@@ -116,6 +140,12 @@
         "why": "Anyone who can cut a node off for about a minute can force its pods to move.",
         "try": "Block one worker for 90 seconds, then for 30; expect only the longer block to move pods and alert.",
         "fix": "Alert on NotReady flapping, and find what cuts the node off before raising the timeout.",
+        "done": false
+      },
+      "defend": {
+        "signal": "kube-state-metrics records each NotReady change, which shows flapping.",
+        "alert": "A node going NotReady more than twice in an hour alerts.",
+        "respond": "Find what cut the node off: the network, power, or someone on the LAN.",
         "done": false
       }
     },

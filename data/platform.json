@@ -19,6 +19,12 @@
         "try": "Scan the reserved range; expect only the ingress to answer.",
         "fix": "Expose apps only through the ingress.",
         "done": false
+      },
+      "defend": {
+        "signal": "kube-state-metrics shows which Services hold a MetalLB IP.",
+        "alert": "Any MetalLB IP handed to something other than the ingress alerts.",
+        "respond": "Delete the Service or put it behind the ingress, then find out who made it.",
+        "done": false
       }
     },
     {
@@ -39,6 +45,12 @@
         "try": "Run `gitleaks git` over every lab repo's full history; expect no findings.",
         "fix": "Rotate anything it finds, and back up the age key offline, since it decrypts everything.",
         "done": false
+      },
+      "defend": {
+        "signal": "A `gitleaks` check on every push sees secrets before they reach history.",
+        "alert": "A failed check stops the push and notifies you.",
+        "respond": "Rotate the secret first, then rewrite history, since a copy may already exist.",
+        "done": false
       }
     },
     {
@@ -58,6 +70,12 @@
         "why": "Prometheus has no login and lists every target; Grafana charts often ship a known password.",
         "try": "From a VM, open Prometheus's targets page and try `admin` / `prom-operator` on Grafana; expect both refused.",
         "fix": "Change Grafana's password and keep both behind the ingress with a login.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Grafana logs failed logins, and Traefik logs each request with its source IP.",
+        "alert": "Five failed Grafana logins in 5 minutes alerts.",
+        "respond": "Change Grafana's admin password and check which logins succeeded recently.",
         "done": false
       },
       "note": "Keep Prometheus data on a local disk; Prometheus does not support NFS."
@@ -82,6 +100,12 @@
         "fix": "Return 404 by default, and name-constrain the CA to `home.arpa`.",
         "done": false
       },
+      "defend": {
+        "signal": "cert-manager logs every certificate it issues, with its names.",
+        "alert": "A certificate for any name not on your list of apps alerts.",
+        "respond": "Delete the certificate and find who created the Certificate resource.",
+        "done": false
+      },
       "note": "k3s's bundled Traefik runs one copy; if it sits on the lost host, every app goes dark."
     },
     {
@@ -101,6 +125,12 @@
         "why": "Whoever can push images controls what runs.",
         "try": "Push an image without logging in; expect it refused.",
         "fix": "Require authentication for pushes.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Zot logs every push and failed login.",
+        "alert": "A push from anywhere but your build machine, or a failed push, alerts.",
+        "respond": "Delete what was pushed and redeploy from images you built yourself.",
         "done": false
       }
     },

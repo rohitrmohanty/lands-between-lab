@@ -18,6 +18,12 @@
         "try": "Check whether root on one host can SSH into the other and hester; expect yes, so guard all three.",
         "fix": "Protect both hosts equally and keep cluster traffic on the LAN.",
         "done": false
+      },
+      "defend": {
+        "signal": "Hosts log every root SSH session; cluster jobs run commands without a terminal.",
+        "alert": "Any root SSH session with a terminal on a cluster member alerts.",
+        "respond": "Assume every member is compromised, and check each one from its console.",
+        "done": false
       }
     },
     {
@@ -40,6 +46,12 @@
         "try": "Run `k3s secrets-encrypt status` on each server; expect encryption enabled on all three.",
         "fix": "Turn on k3s secrets encryption and give hester the same hardening as the hosts.",
         "done": false
+      },
+      "defend": {
+        "signal": "The audit log records who read Secrets, and from where.",
+        "alert": "Listing Secrets across all namespaces, by anyone but a controller, alerts.",
+        "respond": "Revoke that user's access, then rotate every Secret they could read.",
+        "done": false
       }
     },
     {
@@ -60,6 +72,12 @@
         "why": "Two builds double the images to scan and patch.",
         "try": "Scan both architectures with `trivy`; expect every finding fixed or written down as accepted.",
         "fix": "Build both from one Dockerfile in one pipeline.",
+        "done": false
+      },
+      "defend": {
+        "signal": "A nightly `trivy` scan of both architectures reports new findings.",
+        "alert": "Any new critical finding in an image you run alerts.",
+        "respond": "Rebuild both architectures on a patched base and roll out.",
         "done": false
       }
     },
