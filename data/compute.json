@@ -15,6 +15,12 @@
         "try": "From a lab VM, check the host's port 8006 and SSH; expect both to time out.",
         "fix": "Allow 8006 and SSH on the hosts only from your admin machine, with two-factor login.",
         "done": false
+      },
+      "defend": {
+        "signal": "Proxmox logs every web login, failed or not, as `pvedaemon` lines in the journal.",
+        "alert": "Any failed login, or a login from anywhere but your admin machine, alerts at once.",
+        "respond": "If the source is a lab VM, treat it as compromised and change your Proxmox password.",
+        "done": false
       }
     },
     {
@@ -35,6 +41,12 @@
         "try": "Clone it and search for keys, history and saved passwords; expect none.",
         "fix": "Clean it before converting, and inject keys through cloud-init.",
         "done": false
+      },
+      "defend": {
+        "signal": "sshd logs the fingerprint of the key behind each login.",
+        "alert": "A login with a key that isn't in your list of known fingerprints alerts.",
+        "respond": "Remove that key from the template and every clone, then rebuild the clones.",
+        "done": false
       }
     },
     {
@@ -54,6 +66,12 @@
         "why": "A backup holds the whole machine, secrets included.",
         "try": "From a lab VM, try to read the backup storage; expect access denied.",
         "fix": "Restrict access and encrypt backups that leave the host.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The NAS logs every connection to the backup storage, with the client's IP.",
+        "alert": "Any access to backup storage from something other than the Proxmox hosts alerts.",
+        "respond": "Block that client on the NAS and check whether backups were read or copied.",
         "done": false
       }
     },
@@ -76,6 +94,12 @@
         "try": "Compare SSH host keys and `/etc/machine-id` across the clones; expect every one to differ.",
         "fix": "Regenerate host keys and machine IDs on first boot.",
         "done": false
+      },
+      "defend": {
+        "signal": "SSH warns `REMOTE HOST IDENTIFICATION HAS CHANGED` when a known host's key changes.",
+        "alert": "Treat that warning as an alert, and never clear it with `ssh-keygen -R` before checking.",
+        "respond": "Compare the host key from the Proxmox console; a mismatch means something else answered.",
+        "done": false
       }
     },
     {
@@ -94,6 +118,12 @@
         "why": "The whole disk crosses the network and is readable on an untrusted path.",
         "try": "Capture the transfer with `tcpdump`; expect only encrypted SSH traffic.",
         "fix": "Move backups only over SSH or a trusted wired path.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Sniffing is silent, so watch for what it needs: a new device on the LAN.",
+        "alert": "Any new MAC address alerts, through the same rule as Map the network.",
+        "respond": "Find and remove the device, then assume anything sent in the clear was read.",
         "done": false
       }
     },

@@ -2,7 +2,7 @@
   "meta": {
     "title": "Lands Between Lab",
     "subtitle": "Build a small cloud at home: erdtree, highlander, haligtree, hester, huang and the NAS.",
-    "howToEdit": "Each branch is one file in data/. Set \"done\": true when you build a skill, and \"attack\": {\"done\": true} when you probe it. Runes, badges and unlocking are worked out for you."
+    "howToEdit": "Each branch is one file in data/. Set \"done\": true when you build a skill, \"attack\": {\"done\": true} when you probe it, and \"defend\": {\"done\": true} when your alert catches the probe. Runes, badges and unlocking are worked out for you."
   },
   "phases": [
     {
@@ -150,6 +150,15 @@
       "file": "data/upkeep.json",
       "why": "Notes, config backups and patching without downtime.",
       "side": true
+    },
+    {
+      "id": "watch",
+      "title": "Watch",
+      "short": "Watch",
+      "aws": "CloudWatch Logs and CloudTrail",
+      "file": "data/watch.json",
+      "why": "Logs off every machine and alerts on your phone, so the Age of Stars view can catch attacks.",
+      "side": true
     }
   ],
   "bosses": [
@@ -182,6 +191,12 @@
         "try": "List every component that has only one copy; expect only erdtree, the NAS and highlander's control plane.",
         "fix": "Remove the cheap single points; Phase 2 removes the control plane one.",
         "done": false
+      },
+      "defend": {
+        "signal": "When haligtree dies, its metrics stop and its logs go quiet in Loki.",
+        "alert": "Within two minutes, one alert names haligtree as down.",
+        "respond": "Check whether the outage was planned; if not, treat it as an attack and read the host's last logs.",
+        "done": false
       }
     },
     {
@@ -209,6 +224,12 @@
         "why": "Knowing your cheapest outage before anyone else does is the real win.",
         "try": "Plan the cheapest way to take the app down from inside the LAN; expect only accepted single points.",
         "fix": "Fix it, or write down why you accept it.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Each machine's loss shows as missing metrics and silent logs.",
+        "alert": "Each loss raises one alert that names the machine, not a flood.",
+        "respond": "Use the alert to find the machine, and the runbook to know what is degraded.",
         "done": false
       }
     }

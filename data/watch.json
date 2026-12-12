@@ -1,0 +1,96 @@
+{
+  "nodes": [
+    {
+      "id": "wt-logs",
+      "title": "Central logs",
+      "needs": [
+        "pl-metrics",
+        "st-s3"
+      ],
+      "done": false,
+      "why": "Attacks show up in logs first, but only if the logs leave the machine and you can search them.",
+      "do": "Run Loki with 7-day retention and a 1 GB memory limit, plus Alloy on every machine.",
+      "proof": "In Grafana, `{host=\"haligtree\"}` shows sshd lines from the last minute.",
+      "break": "Stop Alloy on one host and see whether anything tells you its logs went quiet.",
+      "aws": "CloudWatch Logs",
+      "attack": {
+        "surface": "high",
+        "why": "Logs hold usernames, hostnames and stray tokens, and Loki has no login by default.",
+        "try": "From a lab VM, query Loki's API on port 3100; expect it refused.",
+        "fix": "Keep Loki behind the ingress login and a NetworkPolicy.",
+        "done": false
+      },
+      "defend": {
+        "signal": "An attacker stops the log shipper first, so the host goes quiet in Loki.",
+        "alert": "Any host or node sending no logs for 10 minutes alerts.",
+        "respond": "Check the host from its console before trusting anything it logs again.",
+        "done": false
+      },
+      "note": "Keep Loki's chunks in a NAS bucket so logs outlive a node; Alloy receives syslog from erdtree and the NAS."
+    },
+    {
+      "id": "wt-audit",
+      "title": "Audit trail",
+      "needs": [
+        "wt-logs",
+        "k8s-cp"
+      ],
+      "done": false,
+      "why": "Logs say what happened; an audit trail says who did it.",
+      "do": "Turn on the k3s API audit log at `Metadata` level, and ship it with Proxmox and sshd logs to Loki.",
+      "proof": "`kubectl get secrets -A` shows up in Loki within a minute, with your user name.",
+      "break": "Delete a pod and work out who did it and when, from Loki alone.",
+      "aws": "CloudTrail",
+      "attack": {
+        "surface": "high",
+        "why": "An intruder with root on a machine edits its local logs to hide.",
+        "try": "On a test VM, delete lines from `/var/log/auth.log`; expect Loki's copy unchanged.",
+        "fix": "Ship logs off each machine as they're written, and limit who can delete in Loki.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Logging that stops, or an audit policy that changes, leaves a gap in Loki.",
+        "alert": "A k3s server's audit log quiet for 30 minutes, or a host's auth log for 6 hours, alerts.",
+        "respond": "Compare the machine's local logs with Loki's copy; the missing lines show what was hidden.",
+        "done": false
+      }
+    },
+    {
+      "id": "wt-page",
+      "title": "Alerts reach you",
+      "needs": [
+        "wt-logs"
+      ],
+      "done": false,
+      "why": "An alert nobody sees is just another log line.",
+      "do": "Route Alertmanager and Loki's alert rules to a push app on your phone, such as a self-hosted ntfy.",
+      "proof": "`amtool alert add test` makes your phone buzz within a minute.",
+      "break": "Stop Alertmanager and see whether anything tells you alerts have stopped.",
+      "aws": "SNS",
+      "attack": {
+        "surface": "low",
+        "why": "An attacker who can silence alerts works unseen.",
+        "try": "From a lab VM, create a silence through Alertmanager's API; expect it refused.",
+        "fix": "Keep Alertmanager behind the ingress login.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Alertmanager's always-firing Watchdog alert stops when alerting breaks.",
+        "alert": "An offsite dead man's switch, such as Healthchecks.io, alerts when the Watchdog stops.",
+        "respond": "Fix Alertmanager and Prometheus first, since every other alert depends on them.",
+        "done": false
+      }
+    },
+    {
+      "id": "badge-watchful",
+      "kind": "badge",
+      "title": "Badge: Watchful",
+      "needs": [
+        "wt-logs",
+        "wt-audit",
+        "wt-page"
+      ],
+      "why": "Logs off every machine, a trail of who did what, and alerts that reach you."
+    }
+  ]
+}

@@ -17,6 +17,12 @@
         "try": "Try a password login over SSH; expect `Permission denied (publickey)`.",
         "fix": "Turn off password login.",
         "done": false
+      },
+      "defend": {
+        "signal": "sshd on hester logs each password attempt.",
+        "alert": "Any password attempt on hester alerts, since you only use keys.",
+        "respond": "Check password login is still off, then find the source in your table.",
+        "done": false
       }
     },
     {
@@ -35,6 +41,12 @@
         "why": "Radio can be captured or jammed from outside your home; a cable needs physical access.",
         "try": "Check your Wi-Fi security mode; expect WPA3, or WPA2 with protected management frames required.",
         "fix": "Use WPA3 with protected management frames, and keep quorum and DNS on a cable.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Prometheus's `up` for hester, and erdtree's syslog, show each Wi-Fi drop.",
+        "alert": "Hester dropping off Wi-Fi more than three times in an hour alerts.",
+        "respond": "Move hester to a cable, then look for jamming or a flood of deauthentication frames.",
         "done": false
       }
     },
@@ -56,6 +68,12 @@
         "why": "On an SD card and Wi-Fi, hester is the weakest node.",
         "try": "List the pods running on hester; expect only the ones you chose.",
         "fix": "Keep the taint so sensitive pods avoid it.",
+        "done": false
+      },
+      "defend": {
+        "signal": "kube-state-metrics lists every pod scheduled on hester.",
+        "alert": "Any pod on hester outside the namespaces you chose alerts.",
+        "respond": "Find who gave that pod hester's toleration, and remove it.",
         "done": false
       }
     },
