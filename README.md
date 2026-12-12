@@ -28,9 +28,12 @@ Every skill says why it matters, what to do, how to prove it and how to break it
 Each branch is one file in `data/`. Open it on GitHub, press the pencil icon and edit a skill:
 
 - `"done": true` when you have built it.
-- `"attack": { ..., "done": true }` when you have probed it.
+- `"attack": { ..., "done": true, "result": "held" }` when you have probed it and it held.
+- `"result": "open"` when the probe found a hole. The skill shows as an open hole and holds back its rune until you fix it, probe again and set `"held"`.
 
 Runes, badges, unlocking and every counter are worked out from `needs`. Commit, and the site updates in about a minute.
+
+In the Frenzied Flame view the map lists what to probe next: open holes first, then skills you have built, highest surface first. A boss can be attacked once every rune it needs is built.
 
 ## Add a skill
 
