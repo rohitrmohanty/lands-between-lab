@@ -776,30 +776,80 @@ footer .lead { color: var(--ink); font-size: 16px; }
   }
 
   // ---------- embers ----------
+  // Gold and Flame get rising embers. Age of Stars gets a night sky: twinkling stars that drift slowly
+  // across, a few four-pointed bright stars and the odd shooting star. With reduced motion the sky is drawn once, still.
   function startEmbers() {
-    if (reduced) return;
     const c = $('#embers'), ctx = c.getContext('2d');
     let w = 0, h = 0;
+    const spawn = (first) => ({ x: Math.random() * w, y: first ? Math.random() * h : h + 10, r: 0.6 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.5, ph: Math.random() * 6.28, a: 0.2 + Math.random() * 0.5 });
+    const star = () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.4 + Math.random() ** 3 * 1.6, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.8, a: 0.35 + Math.random() * 0.6, blue: Math.random() < 0.35 });
+    let ps = [], sky = [], bright = [], shoot = null, nextShoot = 0;
     const resize = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       w = innerWidth; h = innerHeight;
       c.width = w * dpr; c.height = h * dpr;
       c.style.width = w + 'px'; c.style.height = h + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ps = Array.from({ length: w < 600 ? 26 : 46 }, () => spawn(true));
+      sky = Array.from({ length: Math.round((w * h) / (w < 600 ? 4200 : 6000)) }, star);
+      bright = Array.from({ length: w < 600 ? 4 : 7 }, () => Object.assign(star(), { r: 2 + Math.random() * 2.5 }));
     };
     resize();
+    const dot = (x, y, r, a) => { ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); };
+    const sparkle = (x, y, r, a) => {
+      ctx.globalAlpha = a * 0.25; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = a; ctx.beginPath();
+      ctx.moveTo(x, y - r * 3); ctx.quadraticCurveTo(x, y, x + r * 3, y); ctx.quadraticCurveTo(x, y, x, y + r * 3);
+      ctx.quadraticCurveTo(x, y, x - r * 3, y); ctx.quadraticCurveTo(x, y, x, y - r * 3); ctx.fill();
+    };
+    const drawSky = (t, still) => {
+      const drift = still ? 0 : 0.03;
+      for (const p of sky) {
+        p.x -= drift * 2; p.y += drift;
+        if (p.x < -4) p.x += w + 8;
+        if (p.y > h + 4) p.y -= h + 8;
+        const tw = still ? 0.8 : 0.5 + 0.5 * Math.sin((t / 1000) * p.sp + p.ph);
+        ctx.fillStyle = p.blue ? '#8fb2ff' : '#e6eeff';
+        dot(p.x, p.y, p.r, p.a * (0.25 + 0.75 * tw));
+      }
+      ctx.fillStyle = '#d6e2ff';
+      for (const p of bright) {
+        const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin((t / 1000) * p.sp * 0.6 + p.ph);
+        sparkle(p.x, p.y, p.r * (0.8 + 0.2 * tw), 0.5 + 0.4 * tw);
+      }
+      if (still) return;
+      if (!shoot && t > nextShoot) {
+        shoot = { x: w * (0.3 + Math.random() * 0.8), y: h * Math.random() * 0.45, vx: -(5 + Math.random() * 3), vy: 2 + Math.random() * 1.5, life: 0 };
+      }
+      if (shoot) {
+        shoot.life += 1; shoot.x += shoot.vx; shoot.y += shoot.vy;
+        const a = Math.max(0, 1 - shoot.life / 55);
+        const g = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14);
+        g.addColorStop(0, 'rgba(230, 238, 255, ' + a + ')'); g.addColorStop(1, 'rgba(140, 170, 255, 0)');
+        ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); ctx.stroke();
+        if (a === 0 || shoot.x < -50 || shoot.y > h + 50) { shoot = null; nextShoot = t + 3500 + Math.random() * 6000; }
+      }
+    };
+    if (reduced) {
+      // No motion: show the still sky in Age of Stars, and nothing in the other views.
+      const paint = () => { ctx.clearRect(0, 0, w, h); if (document.body.classList.contains('stars')) drawSky(0, true); ctx.globalAlpha = 1; };
+      addEventListener('resize', () => { resize(); paint(); });
+      new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      paint();
+      return;
+    }
     addEventListener('resize', resize);
-    const spawn = (first) => ({ x: Math.random() * w, y: first ? Math.random() * h : h + 10, r: 0.6 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.5, ph: Math.random() * 6.28, a: 0.2 + Math.random() * 0.5 });
-    const ps = Array.from({ length: w < 600 ? 26 : 46 }, () => spawn(true));
     const frame = (t) => {
       requestAnimationFrame(frame);
       if (document.hidden) return;
       const flame = document.body.classList.contains('flame');
       const stars = document.body.classList.contains('stars');
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = flame ? '#ff6a3a' : stars ? '#b8cdff' : '#ffcf6e';
+      if (stars) { drawSky(t, false); ctx.globalAlpha = 1; return; }
+      ctx.fillStyle = flame ? '#ff6a3a' : '#ffcf6e';
       for (const p of ps) {
-        p.y -= p.v * (flame ? 1.9 : stars ? 0.35 : 1);
+        p.y -= p.v * (flame ? 1.9 : 1);
         p.x += Math.sin(t / 1400 + p.ph) * 0.3;
         if (p.y < -10) Object.assign(p, spawn(false));
         const tw = 0.6 + 0.4 * Math.sin(t / 500 + p.ph);
