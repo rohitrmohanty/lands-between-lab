@@ -66,7 +66,7 @@ Then open http://localhost:8000.
 
 ## Links
 
-Add `#flame` for the Frenzied Flame view or `#stars` for the Age of Stars view, or a branch such as `#kubernetes`, `#kubernetes-flame` or `#kubernetes-stars`.
+Add `#golden` for the Golden Order view, `#flame` for the Frenzied Flame view or `#stars` for the Age of Stars view, or a branch such as `#kubernetes`, `#kubernetes-flame` or `#kubernetes-stars`. Old `#engineer` links still open Golden Order.
 
 ## Keep out of this repo
 
