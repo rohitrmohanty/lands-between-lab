@@ -125,6 +125,17 @@
       ]
     },
     {
+      "id": "mdm",
+      "title": "Devices (Hester MDM)",
+      "short": "Devices",
+      "file": "data/mdm.json",
+      "why": "Hester plays Apple: a push service, an MDM server and an ownership directory, with VMs and containers as devices.",
+      "phase": 2,
+      "after": [
+        "hester"
+      ]
+    },
+    {
       "id": "security",
       "title": "Security",
       "short": "Security",
@@ -230,6 +241,37 @@
         "signal": "Each machine's loss shows as missing metrics and silent logs.",
         "alert": "Each loss raises one alert that names the machine, not a flood.",
         "respond": "Use the alert to find the machine, and the runbook to know what is degraded.",
+        "done": false
+      }
+    },
+    {
+      "id": "boss-hester",
+      "kind": "boss",
+      "phase": 2,
+      "title": "Device boss: Hester Falls",
+      "after": [
+        "mdm"
+      ],
+      "needs": [
+        "rune-mdm",
+        "badge-watchful"
+      ],
+      "done": false,
+      "why": "Hester is now a single point for every device, so losing it mid-rollout is the real test.",
+      "do": "Start a rollout to every device, power off hester halfway, then restore it from your backups.",
+      "proof": "Within 30 minutes every device reports a status, with no command lost and none run twice.",
+      "break": "Restore an older backup instead and list which commands it forgot or tried to resend.",
+      "attack": {
+        "surface": "high",
+        "why": "Whoever stops hester stops every rollout, and a careless restore resends old commands.",
+        "try": "Restore an old backup and let devices check in; expect them to refuse commands they already ran.",
+        "fix": "Agents keep the IDs of commands they have run and refuse repeats.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Devices stop checking in, and Push's connection count drops to zero.",
+        "alert": "Within 2 minutes, one alert names hester as down.",
+        "respond": "Check whether it was planned; if not, treat it as an attack and follow the restore runbook.",
         "done": false
       }
     }
