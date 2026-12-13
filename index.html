@@ -476,7 +476,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
     },
       gem(b.side ? 'badge' : 'rune', info.state),
       el('span', { class: 'name', text: b.title }),
-      el('span', { class: 'aws', text: '≈ ' + b.aws }),
+      b.aws ? el('span', { class: 'aws', text: '≈ ' + b.aws }) : null,
       el('span', { class: 'bar' }, bar),
       el('span', { class: 'count', text: `${verb} ${info.done}/${info.total}${info.open ? ` · ${info.open} ${gap}` : ''}` }));
   }
@@ -557,7 +557,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
     const b = branchById[view];
     $('#back').hidden = world;
     $('#title').textContent = world ? meta.title || 'Lands Between Lab' : b.title;
-    $('#branch').textContent = world ? 'The map' : '≈ ' + b.aws;
+    $('#branch').textContent = world ? 'The map' : b.aws ? '≈ ' + b.aws : b.short;
     $('#side').hidden = !world;
     const intro = $('#intro');
     intro.hidden = world;
