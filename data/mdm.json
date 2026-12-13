@@ -1,0 +1,220 @@
+{
+  "nodes": [
+    {
+      "id": "md-stack",
+      "title": "Three services on hester",
+      "needs": [
+        "he-setup",
+        "pl-ingress",
+        "wt-logs"
+      ],
+      "done": false,
+      "why": "Apple splits push, management and ownership so each fails and is secured alone; so will you.",
+      "do": "Run Push, MDM and the ownership directory as containers on hester with Docker Compose and TLS from your CA.",
+      "proof": "`curl https://mdm.home.arpa/health` from a lab VM returns OK over a certificate your CA signed.",
+      "break": "Stop the Push container and check MDM still queues commands.",
+      "attack": {
+        "surface": "high",
+        "why": "These three services decide what runs on every device, so they are the lab's crown jewels.",
+        "try": "From a lab VM, scan hester's ports; expect only the three HTTPS ports and SSH open.",
+        "fix": "Bind admin ports to localhost and firewall everything else.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Hester's firewall log and each service's access log, shipped to Loki.",
+        "alert": "Any connection to hester on a port other than the three services and SSH alerts.",
+        "respond": "Find the source VM and check whether it is an enrolled device or a stranger.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-enrol",
+      "title": "Automated enrolment",
+      "needs": [
+        "md-stack"
+      ],
+      "done": false,
+      "why": "A wiped device should find its owner and enrol itself, like a new Mac on first boot.",
+      "do": "Register a VM's serial in the directory; on first boot its agent asks the directory, enrols and gets a certificate.",
+      "proof": "Re-clone the VM and it appears in MDM's device list within a minute, with no manual step.",
+      "break": "Wipe a device mid-enrolment and check it ends up enrolled once, not twice.",
+      "attack": {
+        "surface": "high",
+        "why": "A device that enrols with a serial it doesn't own takes your commands and sees your fleet.",
+        "try": "From an unregistered VM, enrol with a made-up serial, then a copied one; expect both refused.",
+        "fix": "Allow one live certificate per serial, and re-enrolment only after you release the device.",
+        "done": false
+      },
+      "defend": {
+        "signal": "The directory logs every lookup with the serial and source IP.",
+        "alert": "A lookup for an unknown serial, or a second enrolment for a live one, alerts.",
+        "respond": "Revoke the new certificate and find the VM that asked.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-command",
+      "title": "Run one command",
+      "needs": [
+        "md-enrol"
+      ],
+      "done": false,
+      "why": "This is the core loop: MDM queues a command, the device fetches it, runs it and reports back.",
+      "do": "Queue `uptime` for one device; its agent checks in over HTTPS with its certificate, runs it and posts the result.",
+      "proof": "MDM shows the command Acknowledged with its output; a failing command shows Error with its exit code.",
+      "break": "Kill the agent mid-command and check MDM resends it and the agent runs it only once.",
+      "attack": {
+        "surface": "high",
+        "why": "Check-ins carry commands and results, so a fake device or a replayed check-in can steal or spoof them.",
+        "try": "From a lab VM, check in without a certificate, then replay a captured result; expect both refused.",
+        "fix": "Require client certificates and reject results for commands that are already closed.",
+        "done": false
+      },
+      "defend": {
+        "signal": "MDM logs every check-in with the certificate's serial and the command ID.",
+        "alert": "A check-in without a valid certificate, or a second result for a closed command, alerts.",
+        "respond": "Revoke the certificate it used and find where it was copied from.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-push",
+      "title": "Push nudge",
+      "needs": [
+        "md-command"
+      ],
+      "done": false,
+      "why": "Polling is slow or wasteful; a push service that only says \"check in\" makes commands near instant.",
+      "do": "Agents hold a connection to Push with their push token; MDM nudges the token and the device checks in.",
+      "proof": "With polling turned off, a queued command finishes within 5 seconds.",
+      "break": "Restart the Push container and time how long until every device reconnects.",
+      "attack": {
+        "surface": "high",
+        "why": "A stolen push token lets anyone wake a device, so the nudge must carry nothing worth stealing.",
+        "try": "Capture a nudge, then send one to a token from a lab VM; expect an empty payload and a refusal.",
+        "fix": "Accept nudges only from MDM's certificate, and keep every nudge empty.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Push logs each nudge with its sender, and MDM logs the check-in that follows.",
+        "alert": "A nudge from anyone but MDM, or a device nudged but silent for 10 minutes, alerts.",
+        "respond": "Check whether the device is down or its token was stolen, and rotate the token.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-fleet",
+      "title": "Fleet groups",
+      "needs": [
+        "md-push",
+        "rg-multiarch"
+      ],
+      "done": false,
+      "why": "One command to many devices is where mistakes scale, so rollouts need groups and a limit.",
+      "do": "Build the agent for amd64 and arm64, enrol containers on huang and VMs on both hosts, and group them.",
+      "proof": "A command to group `haligtree` reaches only its devices, and MDM shows each device's status.",
+      "break": "Send a command to every device with one host powered off, and check its devices catch up later.",
+      "attack": {
+        "surface": "high",
+        "why": "A command aimed at the wrong group runs everywhere at once.",
+        "try": "Send a command to a group that doesn't exist, then an empty one; expect both refused, not sent to all.",
+        "fix": "Treat an unknown or empty target as an error, never as every device.",
+        "done": false
+      },
+      "defend": {
+        "signal": "MDM logs each command with its target group and device count.",
+        "alert": "A command that targets more than half the fleet alerts, so wide rollouts are always deliberate.",
+        "respond": "Pause the rollout in MDM and check who queued it.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-signed",
+      "title": "Signed commands",
+      "needs": [
+        "md-command",
+        "pl-secrets"
+      ],
+      "done": false,
+      "why": "A device should run only what MDM signed, even if someone gets between them.",
+      "do": "MDM signs each command with a key kept in SOPS; agents check the signature before running anything.",
+      "proof": "A command with one byte changed is refused, and MDM shows Error with the reason.",
+      "break": "Rotate the signing key and check devices accept the new key and refuse the old one.",
+      "attack": {
+        "surface": "high",
+        "why": "Anyone who can change or replay a command in transit runs code on your whole fleet.",
+        "try": "Edit a queued command in MDM's database, and replay an old signed one; expect both refused.",
+        "fix": "Sign the command ID and an expiry with the payload, and keep a list of IDs already run.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Agents report a bad signature as Error with a reason.",
+        "alert": "Any signature failure alerts at once, since MDM never sends a bad one.",
+        "respond": "Freeze the queue, find who changed MDM's database, and rotate the key.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-history",
+      "title": "History and audit",
+      "needs": [
+        "md-command",
+        "wt-audit"
+      ],
+      "done": false,
+      "why": "Fleet tools are an attacker's favourite path, so you need who ran what, where and with what result.",
+      "do": "Ship MDM's command log to Loki: who queued it, which devices, each status and a hash of the output.",
+      "proof": "In Grafana, find every command sent to huang's containers last week and its result.",
+      "break": "Delete a command from MDM's database and check Loki still has it.",
+      "attack": {
+        "surface": "high",
+        "why": "Someone with MDM access will try to erase what they ran.",
+        "try": "As MDM's admin, delete a command's history; expect Loki's copy unchanged.",
+        "fix": "Ship each event as it happens, and give hester no right to delete in Loki.",
+        "done": false
+      },
+      "defend": {
+        "signal": "MDM's admin actions and command events in Loki.",
+        "alert": "A gap in MDM's event IDs, or MDM silent for an hour while devices check in, alerts.",
+        "respond": "Compare Loki with MDM's database to find what was removed.",
+        "done": false
+      }
+    },
+    {
+      "id": "md-compare",
+      "title": "Compare with NanoMDM",
+      "needs": [
+        "md-fleet",
+        "md-signed",
+        "md-history"
+      ],
+      "done": false,
+      "why": "Running the real thing shows what your version skipped and why Apple built it that way.",
+      "do": "Run NanoMDM in a container on hester and list what it does that yours doesn't, and the reverse.",
+      "proof": "A runbook note lists three ideas to adopt from NanoMDM and one choice you'd keep.",
+      "break": "Send NanoMDM a check-in from your agent and note exactly where the protocols differ.",
+      "attack": {
+        "surface": "low",
+        "why": "A second MDM on hester is a second door that is easy to forget.",
+        "try": "From a lab VM, call NanoMDM's API with no key and the default key; expect both refused.",
+        "fix": "Set its API key, keep it off the lab network, and stop it when you're done.",
+        "done": false
+      },
+      "defend": {
+        "signal": "Hester's firewall log and NanoMDM's access log in Loki.",
+        "alert": "Any request to NanoMDM from outside hester alerts.",
+        "respond": "Stop NanoMDM's container and check what the caller reached.",
+        "done": false
+      }
+    },
+    {
+      "id": "rune-mdm",
+      "kind": "rune",
+      "title": "Great Rune: Devices",
+      "needs": [
+        "md-compare"
+      ],
+      "why": "Hester enrols, nudges and commands a fleet, and you know how it compares with the real thing."
+    }
+  ]
+}
