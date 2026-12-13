@@ -776,89 +776,154 @@ footer .lead { color: var(--ink); font-size: 16px; }
   }
 
   // ---------- embers ----------
-  // Gold and Flame get rising embers. Age of Stars gets a night sky: twinkling stars that drift slowly
-  // across, a few four-pointed bright stars and the odd shooting star. With reduced motion the sky is drawn once, still.
+  // One particle scene per view. Golden Order: leaves of light drifting down from the Erdtree, with motes of grace rising.
+  // Frenzied Flame: flickering embers and sparks rushing up, yellow to orange to red as they cool.
+  // Age of Stars: twinkling stars drifting across, a few four-pointed bright stars and the odd shooting star.
+  // With reduced motion each scene is drawn once and stays still.
   function startEmbers() {
     const c = $('#embers'), ctx = c.getContext('2d');
-    let w = 0, h = 0;
-    const spawn = (first) => ({ x: Math.random() * w, y: first ? Math.random() * h : h + 10, r: 0.6 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.5, ph: Math.random() * 6.28, a: 0.2 + Math.random() * 0.5 });
-    const star = () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.4 + Math.random() ** 3 * 1.6, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.8, a: 0.35 + Math.random() * 0.6, blue: Math.random() < 0.35 });
-    let ps = [], sky = [], bright = [], shoot = null, nextShoot = 0;
-    const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      w = innerWidth; h = innerHeight;
-      c.width = w * dpr; c.height = h * dpr;
-      c.style.width = w + 'px'; c.style.height = h + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ps = Array.from({ length: w < 600 ? 26 : 46 }, () => spawn(true));
-      sky = Array.from({ length: Math.round((w * h) / (w < 600 ? 4200 : 6000)) }, star);
-      bright = Array.from({ length: w < 600 ? 4 : 7 }, () => Object.assign(star(), { r: 2 + Math.random() * 2.5 }));
-    };
-    resize();
+    let w = 0, h = 0, small = true;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const sceneName = () => (document.body.classList.contains('flame') ? 'flame' : document.body.classList.contains('stars') ? 'stars' : 'gold');
     const dot = (x, y, r, a) => { ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); };
+
+    // ---- Golden Order ----
+    let leaves = [], motes = [];
+    const leaf = (first) => ({ x: rnd(0, w), y: first ? rnd(-20, h) : rnd(-60, -10), s: rnd(2.2, 5), v: rnd(0.25, 0.6), sway: rnd(0.4, 1.1), ph: rnd(0, 6.28), rot: rnd(0, 6.28), spin: rnd(-0.012, 0.012), a: rnd(0.45, 0.9) });
+    const mote = (first) => ({ x: rnd(0, w), y: first ? rnd(0, h) : h + 10, r: rnd(0.6, 1.8), v: rnd(0.12, 0.35), ph: rnd(0, 6.28), a: rnd(0.2, 0.6) });
+    const gold = {
+      init() { leaves = Array.from({ length: small ? 18 : 32 }, () => leaf(true)); motes = Array.from({ length: small ? 22 : 40 }, () => mote(true)); },
+      draw(t, still) {
+        ctx.fillStyle = '#ffd36e';
+        for (const m of motes) {
+          if (!still) { m.y -= m.v; m.x += Math.sin(t / 1800 + m.ph) * 0.25; if (m.y < -10) Object.assign(m, mote(false)); }
+          const tw = still ? 0.8 : 0.6 + 0.4 * Math.sin(t / 700 + m.ph);
+          dot(m.x, m.y, m.r * 3, m.a * tw * 0.3);
+          dot(m.x, m.y, m.r, m.a * tw);
+        }
+        for (const l of leaves) {
+          if (!still) {
+            l.y += l.v; l.x += Math.sin(t / 1100 * l.sway + l.ph) * 0.6; l.rot += l.spin + Math.sin(t / 900 + l.ph) * 0.004;
+            if (l.y > h + 30) Object.assign(l, leaf(false));
+          }
+          const flip = still ? 0.8 : Math.abs(Math.sin(t / 1300 * l.sway + l.ph)) * 0.75 + 0.25; // a turning leaf catches the light
+          ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.rot);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, l.s * 3.2);
+          g.addColorStop(0, 'rgba(255, 214, 120, 0.5)'); g.addColorStop(1, 'rgba(255, 190, 80, 0)');
+          ctx.globalAlpha = l.a * flip; ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, l.s * 3.2, 0, 6.283); ctx.fill();
+          const lw = l.s * (0.35 + 0.65 * flip);
+          ctx.globalAlpha = l.a * (0.55 + 0.45 * flip); ctx.fillStyle = '#ffe9a8';
+          ctx.beginPath(); ctx.moveTo(-l.s * 1.7, 0); ctx.quadraticCurveTo(0, -lw, l.s * 1.7, 0); ctx.quadraticCurveTo(0, lw, -l.s * 1.7, 0); ctx.fill();
+          ctx.restore();
+        }
+      },
+    };
+
+    // ---- Frenzied Flame ----
+    let embers = [];
+    const ember = (first) => {
+      const life = rnd(120, 320);
+      return { x: rnd(0, w), y: first ? rnd(0, h) : h + rnd(0, 40), vx: rnd(-0.4, 0.4), vy: -rnd(0.9, 2.4), r: rnd(0.7, 2.2), age: first ? rnd(0, life) : 0, life, ph: rnd(0, 6.28), spark: Math.random() < 0.22 };
+    };
+    // Cooling colour: white-yellow when fresh, then orange, then deep red.
+    const heat = (k) => (k < 0.25 ? '#fff0a8' : k < 0.5 ? '#ffc34a' : k < 0.75 ? '#ff7a2a' : '#d8341c');
+    const flame = {
+      init() { embers = Array.from({ length: small ? 55 : 95 }, () => ember(true)); },
+      draw(t, still) {
+        for (const e of embers) {
+          if (!still) {
+            e.age += 1;
+            e.vx += Math.sin(t / 260 + e.ph + e.y / 60) * 0.035 + rnd(-0.03, 0.03); // turbulence
+            e.vx *= 0.97; e.x += e.vx; e.y += e.vy;
+            if (e.age > e.life || e.y < -20) Object.assign(e, ember(false));
+          }
+          const k = Math.min(1, e.age / e.life);
+          const flick = still ? 0.85 : 0.55 + 0.45 * Math.random();
+          const a = (1 - k * 0.85) * flick;
+          ctx.fillStyle = heat(k);
+          if (e.spark && !still) {
+            ctx.strokeStyle = heat(k); ctx.lineWidth = e.r * 0.8; ctx.lineCap = 'round'; ctx.globalAlpha = a;
+            ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x - e.vx * 5, e.y - e.vy * 5); ctx.stroke();
+          } else {
+            dot(e.x, e.y, e.r * 4, a * 0.3);
+            dot(e.x, e.y, e.r, a);
+          }
+        }
+      },
+    };
+
+    // ---- Age of Stars ----
+    let sky = [], bright = [], shoot = null, nextShoot = 0;
+    const star = () => ({ x: rnd(0, w), y: rnd(0, h), r: 0.4 + Math.random() ** 3 * 1.6, ph: rnd(0, 6.28), sp: rnd(0.6, 2.4), a: rnd(0.35, 0.95), blue: Math.random() < 0.35 });
     const sparkle = (x, y, r, a) => {
       ctx.globalAlpha = a * 0.25; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
       ctx.globalAlpha = a; ctx.beginPath();
       ctx.moveTo(x, y - r * 3); ctx.quadraticCurveTo(x, y, x + r * 3, y); ctx.quadraticCurveTo(x, y, x, y + r * 3);
       ctx.quadraticCurveTo(x, y, x - r * 3, y); ctx.quadraticCurveTo(x, y, x, y - r * 3); ctx.fill();
     };
-    const drawSky = (t, still) => {
-      const drift = still ? 0 : 0.03;
-      for (const p of sky) {
-        p.x -= drift * 2; p.y += drift;
-        if (p.x < -4) p.x += w + 8;
-        if (p.y > h + 4) p.y -= h + 8;
-        const tw = still ? 0.8 : 0.5 + 0.5 * Math.sin((t / 1000) * p.sp + p.ph);
-        ctx.fillStyle = p.blue ? '#8fb2ff' : '#e6eeff';
-        dot(p.x, p.y, p.r, p.a * (0.25 + 0.75 * tw));
-      }
-      ctx.fillStyle = '#d6e2ff';
-      for (const p of bright) {
-        const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin((t / 1000) * p.sp * 0.6 + p.ph);
-        sparkle(p.x, p.y, p.r * (0.8 + 0.2 * tw), 0.5 + 0.4 * tw);
-      }
-      if (still) return;
-      if (!shoot && t > nextShoot) {
-        shoot = { x: w * (0.3 + Math.random() * 0.8), y: h * Math.random() * 0.45, vx: -(5 + Math.random() * 3), vy: 2 + Math.random() * 1.5, life: 0 };
-      }
-      if (shoot) {
-        shoot.life += 1; shoot.x += shoot.vx; shoot.y += shoot.vy;
-        const a = Math.max(0, 1 - shoot.life / 55);
-        const g = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14);
-        g.addColorStop(0, 'rgba(230, 238, 255, ' + a + ')'); g.addColorStop(1, 'rgba(140, 170, 255, 0)');
-        ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); ctx.stroke();
-        if (a === 0 || shoot.x < -50 || shoot.y > h + 50) { shoot = null; nextShoot = t + 3500 + Math.random() * 6000; }
-      }
+    const stars = {
+      init() {
+        sky = Array.from({ length: Math.round((w * h) / (small ? 4200 : 6000)) }, star);
+        bright = Array.from({ length: small ? 4 : 7 }, () => Object.assign(star(), { r: rnd(2, 4.5) }));
+      },
+      draw(t, still) {
+        const drift = still ? 0 : 0.03;
+        for (const p of sky) {
+          p.x -= drift * 2; p.y += drift;
+          if (p.x < -4) p.x += w + 8;
+          if (p.y > h + 4) p.y -= h + 8;
+          const tw = still ? 0.8 : 0.5 + 0.5 * Math.sin((t / 1000) * p.sp + p.ph);
+          ctx.fillStyle = p.blue ? '#8fb2ff' : '#e6eeff';
+          dot(p.x, p.y, p.r, p.a * (0.25 + 0.75 * tw));
+        }
+        ctx.fillStyle = '#d6e2ff';
+        for (const p of bright) {
+          const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin((t / 1000) * p.sp * 0.6 + p.ph);
+          sparkle(p.x, p.y, p.r * (0.8 + 0.2 * tw), 0.5 + 0.4 * tw);
+        }
+        if (still) return;
+        if (!shoot && t > nextShoot) shoot = { x: w * rnd(0.3, 1.1), y: h * rnd(0, 0.45), vx: -rnd(5, 8), vy: rnd(2, 3.5), life: 0 };
+        if (shoot) {
+          shoot.life += 1; shoot.x += shoot.vx; shoot.y += shoot.vy;
+          const a = Math.max(0, 1 - shoot.life / 55);
+          const g = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14);
+          g.addColorStop(0, 'rgba(230, 238, 255, ' + a + ')'); g.addColorStop(1, 'rgba(140, 170, 255, 0)');
+          ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 14, shoot.y - shoot.vy * 14); ctx.stroke();
+          if (a === 0 || shoot.x < -50 || shoot.y > h + 50) { shoot = null; nextShoot = t + rnd(3500, 9500); }
+        }
+      },
+    };
+
+    const scenes = { gold, flame, stars };
+    const resize = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight; small = w < 600;
+      c.width = w * dpr; c.height = h * dpr;
+      c.style.width = w + 'px'; c.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      Object.values(scenes).forEach((sc) => sc.init());
+    };
+    resize();
+    // Additive blending makes overlapping light glow instead of stacking as flat paint.
+    const paint = (t, still) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      scenes[sceneName()].draw(t, still);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
     };
     if (reduced) {
-      // No motion: show the still sky in Age of Stars, and nothing in the other views.
-      const paint = () => { ctx.clearRect(0, 0, w, h); if (document.body.classList.contains('stars')) drawSky(0, true); ctx.globalAlpha = 1; };
-      addEventListener('resize', () => { resize(); paint(); });
-      new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-      paint();
+      addEventListener('resize', () => { resize(); paint(0, true); });
+      new MutationObserver(() => paint(0, true)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      paint(0, true);
       return;
     }
     addEventListener('resize', resize);
     const frame = (t) => {
       requestAnimationFrame(frame);
-      if (document.hidden) return;
-      const flame = document.body.classList.contains('flame');
-      const stars = document.body.classList.contains('stars');
-      ctx.clearRect(0, 0, w, h);
-      if (stars) { drawSky(t, false); ctx.globalAlpha = 1; return; }
-      ctx.fillStyle = flame ? '#ff6a3a' : '#ffcf6e';
-      for (const p of ps) {
-        p.y -= p.v * (flame ? 1.9 : 1);
-        p.x += Math.sin(t / 1400 + p.ph) * 0.3;
-        if (p.y < -10) Object.assign(p, spawn(false));
-        const tw = 0.6 + 0.4 * Math.sin(t / 500 + p.ph);
-        ctx.globalAlpha = p.a * tw * 0.35;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3, 0, 6.283); ctx.fill();
-        ctx.globalAlpha = p.a * tw;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      if (!document.hidden) paint(t, false);
     };
     requestAnimationFrame(frame);
   }
