@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: a sticky header over either the world map (two phases, each ending in a boss) or one branch's tree;
-   a bottom sheet explains each node. One dark world, three lenses: golden Erdtree (engineer), Frenzied Flame (attacker) and Age of Stars (defender). */
+   a bottom sheet explains each node. One dark world, three lenses: Golden Order (builder), Frenzied Flame (attacker) and Age of Stars (defender). */
 :root {
   --bg: #0b0804;
   --bg2: #130e07;
@@ -186,7 +186,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
       <span class="branch" id="branch"></span>
     </div>
     <div class="toggle" role="group" aria-label="View">
-      <button type="button" id="btn-engineer" aria-pressed="true">Engineer</button>
+      <button type="button" id="btn-engineer" aria-pressed="true">Golden Order</button>
       <button type="button" id="btn-flame" aria-pressed="false">Frenzied Flame</button>
       <button type="button" id="btn-stars" aria-pressed="false">Age of Stars</button>
     </div>
@@ -716,13 +716,14 @@ footer .lead { color: var(--ink); font-size: 16px; }
   }
 
   // ---------- routing ----------
-  const hashFor = () => (view === 'world' ? mode : view + (mode === 'engineer' ? '' : '-' + mode));
+  // The engineer mode is shown as Golden Order, and links say #golden; old #engineer links still work.
+  const hashFor = () => (view === 'world' ? (mode === 'engineer' ? 'golden' : mode) : view + (mode === 'engineer' ? '' : '-' + mode));
   function writeHash() { try { const h = hashFor(); if (location.hash.slice(1) !== h) location.hash = h; } catch (e) { /* hash may be blocked */ } }
   function readHash() {
     const h = location.hash.slice(1);
-    const m = h.match(/(?:^|-)(flame|stars|engineer)$/);
+    const m = h.match(/(?:^|-)(flame|stars|golden|engineer)$/);
     const v = m ? h.slice(0, m.index) : h;
-    return { mode: m ? m[1] : 'engineer', view: branchById[v] ? v : 'world' };
+    return { mode: m && m[1] !== 'golden' ? m[1] : 'engineer', view: branchById[v] ? v : 'world' };
   }
   function applyMode() {
     document.body.classList.toggle('flame', mode === 'flame');
