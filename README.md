@@ -21,7 +21,7 @@ Size each Proxmox host so it can carry the whole cluster alone. Proxmox needs ab
 - **Phase 2: all four.** Hester, Huang and Region. Boss: lose any one of the four and keep serving. Finish hester's Wi-Fi experiment before it takes on quorum and DNS.
 - **Side quests:** Security, Privacy, Upkeep and Watch, which earn badges. Watch adds central logs, an audit trail and alerts on your phone.
 
-Every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side, and the Age of Stars view shows how you would catch that attack. A skill is fully done once you have built it, probed it with no hole left open, and caught the probe.
+In the Golden Order view, every skill says why it matters, what to do, how to prove it and how to break it. The Frenzied Flame view shows the same skill from an attacker's side, and the Age of Stars view shows how you would catch that attack. A skill is fully done once you have built it, probed it with no hole left open, and caught the probe.
 
 ## Mark progress
 
