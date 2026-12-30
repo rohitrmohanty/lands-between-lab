@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lands Between Lab</title>
+<title>Lands Between</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -181,7 +181,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
     <div class="title-row">
       <div class="title-left">
         <button type="button" class="back" id="back" aria-label="Back to the map" hidden>&larr;</button>
-        <h1 id="title">Lands Between Lab</h1>
+        <h1 id="title">Lands Between</h1>
       </div>
       <span class="branch" id="branch"></span>
     </div>
@@ -556,7 +556,7 @@ footer .lead { color: var(--ink); font-size: 16px; }
     const world = view === 'world';
     const b = branchById[view];
     $('#back').hidden = world;
-    $('#title').textContent = world ? meta.title || 'Lands Between Lab' : b.title;
+    $('#title').textContent = world ? meta.title || 'Lands Between' : b.title;
     $('#branch').textContent = world ? 'The map' : b.aws ? '≈ ' + b.aws : b.short;
     $('#side').hidden = !world;
     const intro = $('#intro');
