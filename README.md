@@ -1,4 +1,4 @@
-# Lands Between Lab
+# Lands Between
 
 A skill tree for building a small cloud at home on six machines:
 

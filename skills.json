@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Lands Between Lab",
+    "title": "Lands Between",
     "subtitle": "Build a small cloud at home: erdtree, highlander, haligtree, hester, huang and the NAS.",
     "howToEdit": "Each branch is one file in data/. Set \"done\": true when you build a skill, \"attack\": {\"done\": true} when you probe it, and \"defend\": {\"done\": true} when your alert catches the probe. Runes, badges and unlocking are worked out for you."
   },
